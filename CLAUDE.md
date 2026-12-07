@@ -18,7 +18,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - `js/game.js` — sesja treningowa (Game)
 - `js/app.js` — UI, nawigacja (history/Android back), nauka, edycja
 - `js/lib/min2phase.js` — solver (cs0x7f, MIT), używany przez scrambler
-- `js/scrambler.js` — losowy stan (krzyż/sloty ułożone, reszta losowa z zachowaniem parzystości i orientacji), facelety Kociemby, scramble = odwrotność rozwiązania min2phase, siatka SVG (`netSVG`, obecnie nieużywana w UI)
+- `js/scrambler.js` — losowy stan (krzyż/sloty ułożone, reszta losowa z zachowaniem parzystości i orientacji), facelety Kociemby, scramble = odwrotność rozwiązania min2phase, siatka SVG (`netSVG`, pokazywana po kliknięciu „Scramble”, `localStorage scrNet`)
 - `js/scrambler-ui.js` — ekran Scramblera (moduł `Scr`): timer przytrzymaj-i-puść, inspekcja, statystyki; IndexedDB store `solves` {id, variant, time, scramble, date}
 
 ## Scrambler

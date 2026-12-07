@@ -2457,3 +2457,19 @@ h3 {
 .scr-times th, .scr-times td { padding: 0.22rem 0.1rem; }
 .scr-times th:first-child, .scr-times td:first-child { width: 2em; }
 .scr-summary { font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* v2.4: obrazek kostki po scramblu (link „Scramble”) */
+.scr-actions { display: flex; gap: 0.5rem; }
+.scr-net {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: min(46vw, 200px);
+    background: var(--bg-card);
+    border-radius: 0.75rem;
+    padding: 0.4rem;
+    pointer-events: none;
+}
+.scr-net .net-svg { width: 100%; height: auto; display: block; }
+#scrambler-screen.focus .scr-net { visibility: hidden; }
+.scr-net { position: static; margin-top: 0.75rem; width: min(50vw, 190px); }

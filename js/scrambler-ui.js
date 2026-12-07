@@ -16,6 +16,7 @@ const Scr = (() => {
     const el = id => document.getElementById(id);
     const variant = () => localStorage.getItem('scrVariant') || 'cross';
     const inspectionOn = () => localStorage.getItem('scrInspection') === 'on';
+    const netOn = () => localStorage.getItem('scrNet') === 'on';
 
     function busy() {
         return state !== 'idle';
@@ -64,6 +65,7 @@ const Scr = (() => {
         el('scr-scramble').textContent = current.scramble;
         el('scr-hint').textContent = `Stop po ${Scrambler.VARIANTS[current.variant].stopAfter}`;
         el('btn-scr-prev').disabled = pos <= 0;
+        el('scr-net').innerHTML = Scrambler.netSVG(current.facelets, 300);
         setTimerText('0.00');
     }
 
@@ -72,6 +74,8 @@ const Scr = (() => {
             b.classList.toggle('active', b.dataset.variant === variant()));
         el('scr-inspection').classList.toggle('active', inspectionOn());
         el('scr-inspection').textContent = `Inspekcja: ${inspectionOn() ? 'wł.' : 'wył.'}`;
+        el('scr-net').classList.toggle('hidden', !netOn());
+        el('btn-scr-net').classList.toggle('active', netOn());
     }
 
     function setTimerText(t, cls = '') {
@@ -235,6 +239,10 @@ const Scr = (() => {
             renderControls();
         });
         el('btn-scr-next').addEventListener('click', () => { if (!busy()) newScramble(); });
+        el('btn-scr-net').addEventListener('click', () => {
+            localStorage.setItem('scrNet', netOn() ? 'off' : 'on');
+            renderControls();
+        });
         el('btn-scr-prev').addEventListener('click', () => { if (!busy()) prevScramble(); });
         el('scr-times').addEventListener('click', async e => {
             const row = e.target.closest('.scr-row');
