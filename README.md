@@ -59,6 +59,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v2.1 (2026-12-07)
+- Scrambler: układ jak w csTimerze — duży scramble u góry, duży timer na środku z ao5/ao12, cały środek ekranu jako pole dotyku; siatka domyślnie schowana (przycisk „Siatka”), sesja zwinięta na dole
+
 ### v2.0 (2026-12-07)
 - Scrambler F2L: losowe stany jak w csTimerze (solver min2phase) — Cross solved, 2 ostatnie sloty + LL, ostatni slot + LL; siatka kostki po scramblu, timer przytrzymaj-i-puść, opcjonalna inspekcja 15 s, ao5/ao12, usuwanie czasów
 

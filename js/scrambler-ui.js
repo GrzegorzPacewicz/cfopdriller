@@ -14,6 +14,7 @@ const Scr = (() => {
     const el = id => document.getElementById(id);
     const variant = () => localStorage.getItem('scrVariant') || 'cross';
     const inspectionOn = () => localStorage.getItem('scrInspection') === 'on';
+    const netOn = () => localStorage.getItem('scrNet') === 'on';
 
     function busy() {
         return state !== 'idle';
@@ -43,7 +44,7 @@ const Scr = (() => {
         next = null;
         el('scr-scramble').textContent = current.scramble;
         el('scr-net').innerHTML = Scrambler.netSVG(current.facelets, 300);
-        el('scr-hint').textContent = `Zatrzymaj po ${Scrambler.VARIANTS[current.variant].stopAfter}`;
+        el('scr-hint').textContent = `Stop po ${Scrambler.VARIANTS[current.variant].stopAfter}`;
         setTimerText('0.00');
         prefetch();
     }
@@ -53,6 +54,8 @@ const Scr = (() => {
             b.classList.toggle('active', b.dataset.variant === variant()));
         el('scr-inspection').classList.toggle('active', inspectionOn());
         el('scr-inspection').textContent = `Inspekcja 15 s: ${inspectionOn() ? 'wł.' : 'wył.'}`;
+        el('scr-net').classList.toggle('hidden', !netOn());
+        el('btn-scr-net').classList.toggle('active', netOn());
     }
 
     function setTimerText(t, cls = '') {
@@ -155,6 +158,8 @@ const Scr = (() => {
         const solves = await getSolves(variant());
         const times = solves.map(s => s.time);
         const f = v => (v === null || v === undefined || isNaN(v) ? '-' : v.toFixed(2));
+        el('scr-aos').innerHTML = `ao5: ${f(ao5(times))}<br>ao12: ${f(ao12(times))}`;
+        el('scr-summary').textContent = `Sesja · ${times.length} ${times.length === 1 ? 'ułożenie' : 'ułożeń'} · najlepszy ${times.length ? Math.min(...times).toFixed(2) : '-'}`;
         el('scr-stats').innerHTML = `
             <div><span>ao5</span><strong>${f(ao5(times))}</strong></div>
             <div><span>ao12</span><strong>${f(ao12(times))}</strong></div>
@@ -186,6 +191,10 @@ const Scr = (() => {
             renderControls();
         });
         el('btn-scr-next').addEventListener('click', () => { if (!busy()) newScramble(); });
+        el('btn-scr-net').addEventListener('click', () => {
+            localStorage.setItem('scrNet', netOn() ? 'off' : 'on');
+            renderControls();
+        });
         el('scr-times').addEventListener('click', async e => {
             const b = e.target.closest('.scr-del');
             if (!b || busy()) return;
