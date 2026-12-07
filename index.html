@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#14161C" />
+    <meta name="description" content="CFOP Driller - trening szybkości algorytmów F2L, OLL i PLL" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons/icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <title>CFOP Driller</title>
+    <link rel="stylesheet" href="css/style.css?v=1" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Menu -->
+      <div id="menu-screen" class="screen active">
+        <button id="theme-toggle" class="theme-toggle" title="Zmień motyw">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <circle cx="12" cy="12" r="5" />
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+        <h1>CFOP Driller</h1>
+        <div class="menu-buttons">
+          <button id="btn-f2l" class="btn btn-primary">F2L</button>
+          <button id="btn-oll" class="btn btn-primary">OLL</button>
+          <button id="btn-pll" class="btn btn-primary">PLL</button>
+        </div>
+        <p id="menu-empty" class="menu-empty hidden">Zacznij od importu algorytmów z pliku Excel.</p>
+        <div class="menu-buttons secondary">
+          <button id="btn-import" class="btn btn-secondary">Import</button>
+          <button id="btn-export" class="btn btn-secondary">Export</button>
+          <button id="btn-stats" class="btn btn-secondary">Statystyki</button>
+        </div>
+        <button id="btn-help" class="btn btn-help">?</button>
+        <div class="version">
+          <div>v1.0 | 2026-12-07</div>
+          <div class="copyright">
+            © 2026
+            <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
+            <a href="https://github.com/GrzegorzPacewicz/cfopdriller" target="_blank" rel="noopener" title="GitHub">
+              <svg class="gh-icon" viewBox="0 0 16 16" width="16" height="16">
+                <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wybór zestawu F2L -->
+      <div id="slot-screen" class="screen">
+        <button class="btn-logo">CFOP Driller</button>
+        <h2>F2L — wybierz slot</h2>
+        <div id="slot-list" class="button-list"></div>
+        <button class="btn btn-secondary btn-back">← Wstecz</button>
+      </div>
+
+      <!-- Wybór przypadków -->
+      <div id="subset-screen" class="screen">
+        <button class="btn-logo">CFOP Driller</button>
+        <h2 id="subset-title"></h2>
+        <button data-cat="all" class="btn btn-primary btn-all">Wszystkie</button>
+        <div class="subset-buttons subset-primary">
+          <button data-cat="difficult" class="btn btn-secondary">💩 Trudne</button>
+          <button data-cat="rare" class="btn btn-secondary">Rzadkie</button>
+          <button data-cat="verify" id="btn-verify" class="btn btn-secondary">⚠ Do weryfikacji</button>
+        </div>
+        <details class="collapsible" id="more-modes">
+          <summary>Więcej</summary>
+          <div class="subset-modes">
+            <button data-cat="weak" class="btn btn-mode btn-danger">Słabe</button>
+            <button data-cat="maintain" class="btn btn-mode btn-success">Utrzymanie</button>
+            <button data-cat="new" class="btn btn-mode btn-warning">Nowe</button>
+          </div>
+          <div class="subset-buttons subset-tempo">
+            <button data-cat="fast" class="btn btn-secondary">Szybkie</button>
+            <button data-cat="average" class="btn btn-secondary">Średnie</button>
+            <button data-cat="slow" class="btn btn-secondary">Wolne</button>
+          </div>
+          <div class="subset-buttons subset-states">
+            <button data-cat="unstable" class="btn btn-secondary">Niestabilne</button>
+            <button data-cat="regressing" class="btn btn-secondary">Regres</button>
+          </div>
+        </details>
+        <details class="collapsible" id="groups-box" open>
+          <summary>Grupy</summary>
+          <div id="group-chips" class="group-chips"></div>
+        </details>
+        <details class="collapsible" id="manual-box">
+          <summary>Ręczny wybór</summary>
+          <div id="manual-grid" class="manual-grid"></div>
+        </details>
+        <div class="selected-cases-row">
+          <div id="selected-info" class="selected-info"></div>
+          <button id="btn-reset-selection" class="btn-reset">Reset</button>
+        </div>
+        <details class="collapsible" id="game-settings">
+          <summary>Ustawienia</summary>
+          <div class="pause-setting">
+            <label for="pause-duration">Pauza między przypadkami:</label>
+            <select id="pause-duration">
+              <option value="0">0s</option>
+              <option value="500">0.5s</option>
+              <option value="1000">1s</option>
+              <option value="1500" selected>1.5s</option>
+              <option value="2000">2s</option>
+              <option value="3000">3s</option>
+            </select>
+          </div>
+          <div class="case-display-setting" id="auf-setting">
+            <span>Losowy AUF:</span>
+            <div class="segmented">
+              <button type="button" data-auf="on">Wł</button>
+              <button type="button" data-auf="off">Wył</button>
+            </div>
+          </div>
+        </details>
+        <div class="start-buttons">
+          <button id="btn-start-game" class="btn btn-primary btn-large">Start</button>
+          <button id="btn-start-flashcard" class="btn btn-secondary btn-large">Nauka</button>
+        </div>
+        <button class="btn btn-secondary btn-back">← Wstecz</button>
+      </div>
+
+      <!-- Nauka -->
+      <div id="flashcard-screen" class="screen">
+        <button class="btn-logo btn-logo-small">CFOP Driller</button>
+        <div class="flashcard-top">
+          <button id="btn-flashcard-back" class="btn btn-small btn-secondary">← Wróć</button>
+          <span id="flashcard-progress"></span>
+          <button id="btn-flashcard-edit" class="btn-flashcard-edit" title="Edytuj algorytm">✎</button>
+        </div>
+        <div class="flashcard-main">
+          <div id="flashcard-case" class="case-image"></div>
+          <div id="flashcard-name" class="case-name-label"></div>
+          <div id="flashcard-alg" class="flashcard-alg"></div>
+        </div>
+        <div id="flashcard-tap-area" class="flashcard-tap-area">
+          <span class="tap-hint">Dotknij aby zobaczyć algorytm</span>
+        </div>
+        <div id="flashcard-buttons" class="flashcard-buttons hidden">
+          <button id="btn-flashcard-fail" class="btn btn-danger btn-large">Trudne</button>
+          <button id="btn-flashcard-ok" class="btn btn-success btn-large">Łatwe</button>
+        </div>
+      </div>
+
+      <!-- Gra -->
+      <div id="game-screen" class="screen">
+        <div class="game-top">
+          <button id="btn-pause" class="btn btn-small btn-secondary" aria-label="Pauza">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" />
+            </svg>
+          </button>
+          <span id="game-progress"></span>
+          <span id="game-avg"></span>
+        </div>
+        <div class="game-main">
+          <div id="game-countdown" class="game-countdown"></div>
+          <div id="game-case" class="case-image"></div>
+          <div id="game-alg" class="game-alg"></div>
+        </div>
+        <div id="game-tap-area" class="game-tap-area">
+          <div id="game-timer" class="game-timer"></div>
+        </div>
+        <div id="pause-overlay" class="pause-overlay">
+          <div class="pause-menu">
+            <div class="pause-icon">
+              <svg viewBox="0 0 24 24" width="96" height="96" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" />
+              </svg>
+            </div>
+            <div class="pause-buttons">
+              <button id="btn-pause-resume" class="btn btn-primary">Kontynuuj</button>
+              <button id="btn-pause-finish" class="btn btn-success">Zakończ z zapisem</button>
+              <button id="btn-pause-cancel" class="btn btn-danger">Anuluj grę</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Wyniki -->
+      <div id="results-screen" class="screen">
+        <button class="btn-logo">CFOP Driller</button>
+        <h2>Wyniki sesji</h2>
+        <div id="session-summary" class="session-summary"></div>
+        <div class="results-header" role="group" aria-label="Sortowanie wyników">
+          <span class="sort-btn" data-sort="case" tabindex="0" role="button">Przyp. <span class="sort-arrow"></span></span>
+          <span class="sort-btn" data-sort="time" tabindex="0" role="button">Czas <span class="sort-arrow"></span></span>
+        </div>
+        <div id="results-list" class="results-list"></div>
+        <div class="results-actions">
+          <button id="btn-save-results" class="btn btn-primary">Zapisz</button>
+          <button id="btn-discard-results" class="btn btn-secondary">Odrzuć</button>
+        </div>
+      </div>
+
+      <!-- Statystyki -->
+      <div id="stats-screen" class="screen">
+        <button class="btn-logo">CFOP Driller</button>
+        <h2>Statystyki</h2>
+        <div id="stats-content" class="stats-content">
+          <div id="stats-tabs" class="stats-tabs"></div>
+          <div id="stats-panel" class="stats-panel"></div>
+          <button class="btn btn-secondary btn-back">← Wstecz</button>
+        </div>
+      </div>
+
+      <!-- Import -->
+      <div id="import-screen" class="screen">
+        <button class="btn-logo">CFOP Driller</button>
+        <h2>Import algorytmów</h2>
+        <div class="import-options">
+          <label class="file-input-label">
+            <input type="file" id="import-file" accept=".xlsx,.xls" hidden />
+            <span class="btn btn-primary">Wybierz plik</span>
+          </label>
+          <div id="import-status" class="import-status"></div>
+          <button class="btn btn-secondary btn-back">← Wstecz</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edycja przypadku -->
+    <div id="edit-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+      <div class="modal-content">
+        <h3 id="edit-modal-title">Edytuj algorytm</h3>
+        <div class="edit-case-row">
+          <div id="edit-modal-image" class="edit-case-image"></div>
+          <div class="edit-case-info">
+            <div id="edit-modal-name" class="edit-case-name"></div>
+            <div id="edit-modal-group" class="edit-case-group"></div>
+          </div>
+        </div>
+        <label class="field-label" for="edit-modal-alg">Algorytm</label>
+        <textarea id="edit-modal-alg" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <label class="field-label" for="edit-modal-alts">Alternatywy (każda w nowej linii)</label>
+        <textarea id="edit-modal-alts" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <div class="field-label">Setup</div>
+        <div id="edit-modal-setup" class="edit-setup"></div>
+        <div id="edit-modal-notes" class="edit-notes"></div>
+        <label class="checkbox-row"><input type="checkbox" id="edit-modal-difficult" /> Trudne</label>
+        <label class="checkbox-row" id="edit-modal-verify-row"><input type="checkbox" id="edit-modal-verify" /> Do weryfikacji</label>
+        <div id="edit-modal-warning" class="edit-warning hidden"></div>
+        <div class="modal-actions">
+          <button id="edit-modal-save" class="btn btn-primary">Zapisz</button>
+          <button id="edit-modal-force" class="btn btn-warning hidden">Zapisz mimo to</button>
+          <button id="edit-modal-cancel" class="btn btn-secondary">Anuluj</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pomoc -->
+    <div id="help-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+      <div class="modal-content modal-help">
+        <button id="help-modal-close-x" class="modal-close-x" aria-label="Zamknij">&times;</button>
+        <h3 id="help-modal-title">Instrukcja</h3>
+        <div class="help-content" tabindex="0">
+          <section>
+            <h4>Import</h4>
+            <p>Plik Excel, każdy arkusz to zestaw: <code>pll</code>, <code>oll</code>, <code>f2l_FR</code>, <code>f2l_FL</code>,
+              opcjonalnie <code>f2l_BR</code>, <code>f2l_BL</code> i rozszerzenia, np. <code>f2l_FR_back</code>.</p>
+            <p>Kolumny (pierwszy wiersz to nagłówek):</p>
+            <pre>nazwa | grupa | alg | alt1 | alt2 | setup | uwagi</pre>
+            <p>Wymagane są <code>nazwa</code> i <code>alg</code>. Obrazek przypadku powstaje z alga. Alternatywy i setup są
+              sprawdzane — jeśli nie pasują do przypadku, import to zgłosi.</p>
+            <p>Ponowny import zachowuje wyniki treningów.</p>
+          </section>
+          <section>
+            <h4>Tylne sloty</h4>
+            <p>Sloty BR i BL powstają automatycznie: algi z FL i FR przełożone o 180° (R↔L, F↔B).
+              Przypadki z krawędzią w slocie źle zorientowaną są oznaczone „do weryfikacji” — popraw alg przez ✎ w Nauce lub w statystykach.</p>
+            <p>Własny alg dla tylnego slotu: wpisz go w arkuszu <code>f2l_BR</code>/<code>f2l_BL</code> pod tą samą nazwą albo edytuj w aplikacji.</p>
+          </section>
+          <section>
+            <h4>Obrazki</h4>
+            <p>Żółty na górze, pomarańczowy z przodu. F2L: szare elementy ostatniej warstwy; tylne sloty pokazane z obróconej perspektywy.
+              OLL: na bokach tylko żółte naklejki. PLL: opcjonalnie losowy AUF.</p>
+          </section>
+          <section>
+            <h4>Trening</h4>
+            <p>Przypadek pojawia się i timer rusza od razu. Dotknij ekranu (lub spacja), gdy skończysz — czas obejmuje rozpoznanie i wykonanie.
+              Po zatrzymaniu pokazuje się alg.</p>
+            <p><strong>Nauka</strong> — obrazek, po dotknięciu alg, alternatywy i setup.</p>
+          </section>
+          <section>
+            <h4>Tryby</h4>
+            <p><strong>Słabe</strong> — wolne, niestabilne, regres, trudne. <strong>Utrzymanie</strong> — szybkie i średnie.
+              <strong>Nowe</strong> — mniej niż 5 wykonań. <strong>Rzadkie</strong> — brak ao12 albo ponad 14 dni od treningu.</p>
+            <p>Grupy i ręczny wybór dodają lub usuwają przypadki z wyboru.</p>
+          </section>
+        </div>
+        <button id="help-modal-close" class="btn btn-primary">Zamknij</button>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="js/cube.js?v=1"></script>
+    <script src="js/db.js?v=1"></script>
+    <script src="js/stats.js?v=1"></script>
+    <script src="js/import.js?v=1"></script>
+    <script src="js/game.js?v=1"></script>
+    <script src="js/app.js?v=1"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js');
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+{
+    "name": "CFOP Driller",
+    "short_name": "CFOP Driller",
+    "description": "Trening szybkości algorytmów F2L, OLL i PLL",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#14161C",
+    "theme_color": "#14161C",
+    "orientation": "portrait",
+    "icons": [
+        { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+        { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ]
+}

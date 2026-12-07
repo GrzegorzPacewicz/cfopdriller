@@ -1,0 +1,56 @@
+# CFOP Driller
+
+PWA do treningu szybkości algorytmów CFOP (F2L, OLL, PLL) na Rubika 3x3 — z obrazkami przypadków generowanymi z algorytmów.
+
+**Live:** https://cfopdriller.grzegorzpacewicz.pl
+
+## Funkcje
+
+- Import algorytmów z Excela (.xlsx), eksport ze statystykami
+- Obrazki przypadków generowane z algów (symulacja kostki) — działa offline, każdy alg od razu „sprawdza się” obrazkiem
+  - PLL: widok z góry z bokami, opcjonalnie losowy AUF
+  - OLL: widok z góry, na bokach tylko żółte naklejki
+  - F2L: widok 3D, ostatnia warstwa wyszarzona; tylne sloty z obróconej perspektywy
+- Schemat kolorów: żółty na górze, pomarańczowy z przodu
+- Walidacja przy imporcie i edycji: czy alternatywy i setup pasują do przypadku, czy alg F2L trafia w swój slot
+- Tylne sloty (BR, BL) generowane automatycznie z FL/FR (obrót o 180°); przypadki z krawędzią w slocie źle zorientowaną oznaczone do weryfikacji
+- Trening z timerem: jeden czas (rozpoznanie + wykonanie), alg pokazywany po zatrzymaniu
+- Nauka (fiszki): obrazek → alg, alternatywy, setup
+- Wybór przypadków: tryby (Słabe, Utrzymanie, Nowe), kategorie, grupy z arkusza, ręczny wybór
+- Statystyki per zestaw: ao5, ao12, najlepszy, kategorie, trendy, ostatnie 7 dni
+- Edycja algów w aplikacji z kontrolą, czy alg rozwiązuje pokazany przypadek
+- Działa offline (PWA)
+
+## Import
+
+Każdy arkusz to zestaw:
+
+```
+pll           PLL
+oll           OLL
+f2l_FR        F2L, slot FR
+f2l_FL        F2L, slot FL
+f2l_BR        opcjonalnie — własne algi tylnego slotu (nadpisują przełożone)
+f2l_BL        j.w.
+f2l_FR_xxx    rozszerzenia, np. f2l_FR_back
+```
+
+Kolumny (pierwszy wiersz to nagłówek, kolejność dowolna):
+
+| nazwa | grupa | alg | alt1 | alt2 | setup | uwagi |
+|-------|-------|-----|------|------|-------|-------|
+| T | | R U R' U' R' F R2 U' R' U' R U R' F' | | | | |
+| OLL 45 | Kształt T | F R U R' U' F' | | | | |
+| 2.7 Kangur | Róg i krawędź rozdzielone | R U2 R' U R U' R' | | | R U R' U' R U2 R' | |
+
+- Wymagane: `nazwa`, `alg`. Kolumn `alt` może być więcej (`alt3`…).
+- Pusty `setup` → odwrotność alga.
+- Wiersze z „DO WERYFIKACJI” lub „POPRAWIONO” w uwagach trafiają do filtra „Do weryfikacji”.
+- Ponowny import zachowuje wyniki i ręczne poprawki przełożonych przypadków.
+
+Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
+
+## Changelog
+
+### v1.0 (2026-12-07)
+- Pierwsza wersja

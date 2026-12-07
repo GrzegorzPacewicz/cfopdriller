@@ -1,0 +1,308 @@
+// Model kostki 3x3 na poziomie naklejek + generator obrazków SVG.
+// Układ współrzędnych: x → R, y → U, z → F. Kolory: U żółty, F pomarańczowy, R niebieski.
+const Cube = (() => {
+    const AX = { x: 0, y: 1, z: 2 };
+
+    // Obrót wektora wokół osi; sgn = -1 → zgodnie z ruchem wskazówek zegara patrząc od +osi
+    function rot(v, axis, sgn) {
+        const [x, y, z] = v;
+        if (axis === 'x') return [x, -sgn * z, sgn * y];
+        if (axis === 'y') return [sgn * z, y, -sgn * x];
+        return [-sgn * y, sgn * x, z];
+    }
+
+    const MOVES = {
+        R: ['x', [1], -1], L: ['x', [-1], 1], M: ['x', [0], 1],
+        U: ['y', [1], -1], D: ['y', [-1], 1], E: ['y', [0], 1],
+        F: ['z', [1], -1], B: ['z', [-1], 1], S: ['z', [0], -1],
+        r: ['x', [1, 0], -1], l: ['x', [-1, 0], 1],
+        u: ['y', [1, 0], -1], d: ['y', [-1, 0], 1],
+        f: ['z', [1, 0], -1], b: ['z', [-1, 0], 1],
+        x: ['x', [-1, 0, 1], -1], y: ['y', [-1, 0, 1], -1], z: ['z', [-1, 0, 1], -1],
+    };
+
+    const key = v => v.join(',');
+
+    function solved() {
+        const st = [];
+        for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+            const p = [x, y, z];
+            for (let i = 0; i < 3; i++) {
+                if (p[i] === 0) continue;
+                const n = [0, 0, 0]; n[i] = p[i];
+                st.push({ p: [...p], n: [...n], hp: [...p], hn: [...n] });
+            }
+        }
+        return st;
+    }
+
+    function clone(st) {
+        return st.map(s => ({ p: [...s.p], n: [...s.n], hp: [...s.hp], hn: [...s.hn] }));
+    }
+
+    // Zamienia tekst alga na listę ruchów [{b, n}], n = liczba ćwierćobrotów zgodnie z zegarem (1..3)
+    function parse(alg) {
+        if (!alg) return [];
+        const cleaned = alg
+            .replace(/[’‘`´′]/g, "'")
+            .replace(/[()[\],]/g, ' ')
+            .trim();
+        if (!cleaned) return [];
+        const out = [];
+        for (const t of cleaned.split(/\s+/)) {
+            const m = t.match(/^([RLUDFBMESrludfbxyz])(w?)(\d?)('?)(\d?)$/);
+            if (!m) throw new Error(`Nieznany ruch: ${t}`);
+            let [, b, w, a1, pr, a2] = m;
+            if (w) b = b.toLowerCase();
+            const amount = parseInt(a1 || a2 || '1', 10) % 4;
+            let n = pr ? (4 - amount) % 4 : amount;
+            if (n === 0) continue;
+            out.push({ b, n });
+        }
+        return out;
+    }
+
+    function invertMoves(moves) {
+        return moves.slice().reverse().map(({ b, n }) => ({ b, n: (4 - n) % 4 }));
+    }
+
+    function movesToString(moves) {
+        return moves.map(({ b, n }) => b + (n === 1 ? '' : n === 2 ? '2' : "'")).join(' ');
+    }
+
+    function applyMoves(st, moves) {
+        for (const { b, n } of moves) {
+            const [ax, layers, sgn] = MOVES[b];
+            const i = AX[ax];
+            for (let k = 0; k < n; k++) {
+                for (const s of st) {
+                    if (layers.includes(s.p[i])) {
+                        s.p = rot(s.p, ax, sgn);
+                        s.n = rot(s.n, ax, sgn);
+                    }
+                }
+            }
+        }
+        return st;
+    }
+
+    function apply(st, alg) {
+        return applyMoves(st, typeof alg === 'string' ? parse(alg) : alg);
+    }
+
+    const ROTS24 = [];
+    for (const a of ['', 'x', 'x2', "x'", 'z', "z'"]) for (const b of ['', 'y', 'y2', "y'"]) ROTS24.push(`${a} ${b}`.trim());
+
+    function isCenter(s) { return Math.abs(s.p[0]) + Math.abs(s.p[1]) + Math.abs(s.p[2]) === 1; }
+
+    // Obrót całej kostki, który ustawia centra na swoich miejscach
+    function normRotation(st) {
+        const centers = st.filter(isCenter);
+        for (const r of ROTS24) {
+            const c = clone(centers);
+            if (r) apply(c, r);
+            if (c.every(s => key(s.n) === key(s.hn))) return r;
+        }
+        return '';
+    }
+
+    function normalize(st) {
+        const r = normRotation(st);
+        if (r) apply(st, r);
+        return st;
+    }
+
+    // Stan przypadku: taki, który alg rozwiązuje (poprawnie także dla algów z obrotami w środku)
+    function caseState(alg) {
+        const P = apply(solved(), alg);
+        const r = normRotation(P);
+        return P.map(s => {
+            const t = [{ p: [...s.p], n: [...s.n], hp: [0, 0, 0], hn: [0, 0, 0] }];
+            if (r) apply(t, r);
+            return { p: [...s.hp], n: [...s.hn], hp: t[0].p, hn: t[0].n };
+        });
+    }
+
+    // Setup, który z ułożonej kostki (standardowy chwyt) tworzy przypadek alga
+    function setupFromAlg(alg) {
+        const P = apply(solved(), alg);
+        const r = normRotation(P);
+        const prefix = r ? movesToString(invertMoves(parse(r))) : '';
+        const inv = movesToString(invertMoves(parse(alg)));
+        return `${prefix} ${inv}`.trim();
+    }
+
+    function setupState(setup) {
+        return normalize(apply(solved(), setup));
+    }
+
+    const isLL = s => s.hp[1] === 1;
+    const atHome = s => key(s.p) === key(s.hp) && key(s.n) === key(s.hn);
+
+    function f2lSolved(st) { return st.every(s => isLL(s) || atHome(s)); }
+    function llOriented(st) { return st.every(s => s.hn[1] !== 1 || s.n[1] === 1); }
+    function allSolved(st) { return st.every(atHome); }
+
+    const AUFS = ['', 'U', 'U2', "U'"];
+
+    // Czy alg rozwiązuje dany stan (z tolerancją AUF przed i — dla PLL — po)
+    function solves(state, alg, kind) {
+        for (const pre of AUFS) {
+            const s = clone(state);
+            if (pre) apply(s, pre);
+            apply(s, alg);
+            normalize(s);
+            if (kind === 'pll') {
+                for (const post of AUFS) {
+                    const s2 = clone(s);
+                    if (post) apply(s2, post);
+                    if (allSolved(s2)) return true;
+                }
+            } else if (kind === 'oll') {
+                if (f2lSolved(s) && llOriented(s)) return true;
+            } else if (f2lSolved(s)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function kindOf(set) {
+        if (set === 'pll') return 'pll';
+        if (set === 'oll') return 'oll';
+        return 'f2l';
+    }
+
+    // Czy alg w ogóle nie psuje tego, co ma zostać (F2L / dla PLL także orientacja)
+    function isValidAlg(alg, kind) {
+        const s = normalize(apply(solved(), alg));
+        if (!f2lSolved(s)) return false;
+        if (kind === 'pll') return llOriented(s);
+        return true;
+    }
+
+    const SLOT_NAMES = { '1,1': 'FR', '-1,1': 'FL', '1,-1': 'BR', '-1,-1': 'BL' };
+
+    // Które sloty F2L są zaburzone w stanie przypadku
+    function disturbedSlots(state) {
+        const slots = new Set();
+        for (const s of state) {
+            if (isLL(s) || atHome(s)) continue;
+            if (s.hp[0] !== 0 && s.hp[2] !== 0) slots.add(SLOT_NAMES[`${s.hp[0]},${s.hp[2]}`]);
+            else if (s.hp[1] === -1) slots.add('cross');
+        }
+        return [...slots];
+    }
+
+    // Przełożenie alga o 180° (y2): R↔L, F↔B, r↔l, f↔b; M, S, x, z zmieniają kierunek
+    function mirrorY2(alg) {
+        const MAP = { R: 'L', L: 'R', F: 'B', B: 'F', r: 'l', l: 'r', f: 'b', b: 'f' };
+        const FLIP = new Set(['M', 'S', 'x', 'z']);
+        return movesToString(parse(alg).map(({ b, n }) => {
+            if (MAP[b]) return { b: MAP[b], n };
+            if (FLIP.has(b)) return { b, n: (4 - n) % 4 };
+            return { b, n };
+        }));
+    }
+
+    // ---------- Rysowanie ----------
+    const COLORS = {
+        '0,1,0': '#FFD43B', '0,-1,0': '#F1F3F7', '0,0,1': '#FF7A1A',
+        '0,0,-1': '#E5383B', '1,0,0': '#3B7BFF', '-1,0,0': '#22B45A',
+    };
+    const GREY = '#3A3F4D';
+    const colorOf = s => COLORS[key(s.hn)];
+
+    function rect(x, y, w, h, rx, fill) {
+        const r = Math.min(rx, Math.min(w, h) / 2);
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r.toFixed(1)}" fill="${fill}"/>`;
+    }
+
+    // Widok z góry: PLL (wszystkie kolory) lub OLL (żółte vs szare, na bokach tylko żółte)
+    function topSVG(state, mode = 'pll', size = 200) {
+        const c = size / 5, o = c, side = c * 0.42, g = c * 0.13, rx = c * 0.18;
+        const parts = [], gap = c * 0.1;
+        for (const s of state) {
+            if (s.p[1] !== 1) continue;
+            const [x, , z] = s.p;
+            const n = key(s.n);
+            let X, Y, w, h;
+            if (n === '0,1,0') { X = o + (x + 1) * c; Y = o + (z + 1) * c; w = h = c; }
+            else if (n === '0,0,1') { X = o + (x + 1) * c; Y = o + 3 * c + gap; w = c; h = side; }
+            else if (n === '0,0,-1') { X = o + (x + 1) * c; Y = o - side - gap; w = c; h = side; }
+            else if (n === '1,0,0') { X = o + 3 * c + gap; Y = o + (z + 1) * c; w = side; h = c; }
+            else if (n === '-1,0,0') { X = o - side - gap; Y = o + (z + 1) * c; w = side; h = c; }
+            else continue;
+            let fill;
+            if (mode === 'oll') {
+                const yellow = key(s.hn) === '0,1,0';
+                if (n !== '0,1,0' && !yellow) continue;
+                fill = yellow ? COLORS['0,1,0'] : GREY;
+            } else {
+                fill = colorOf(s);
+            }
+            parts.push(rect(X + g / 2, Y + g / 2, w - g, h - g, rx, fill));
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${parts.join('')}</svg>`;
+    }
+
+    const SLOT_VIEW = { FR: ['', 'R'], FL: ['', 'L'], BR: ['y', 'R'], BL: ["y'", 'L'] };
+
+    // Widok izometryczny F2L: góra, przód i bok (prawy albo lewy); tylne sloty z obróconej perspektywy
+    function isoSVG(state, slot = 'FR', size = 200) {
+        const [turn, sideName] = SLOT_VIEW[slot] || SLOT_VIEW.FR;
+        const st = clone(state);
+        if (turn) apply(st, turn);
+        const c30 = Math.cos(Math.PI / 6), sc = size / 6.2;
+        const cx0 = size / 2, cy0 = size / 2 + sc * 0.05;
+        const sx = sideName === 'R' ? 1 : -1;
+        const pr = ([X, Y, Z]) => sx === 1
+            ? [cx0 + (X - Z) * c30 * sc, cy0 + (-Y + (X + Z) * 0.5) * sc]
+            : [cx0 + (X + Z) * c30 * sc, cy0 + (-Y + (-X + Z) * 0.5) * sc];
+        const faces = [
+            { n: [0, 1, 0], a: [1, 0, 0], b: [0, 0, 1] },
+            { n: [0, 0, 1], a: [1, 0, 0], b: [0, 1, 0] },
+            { n: [sx, 0, 0], a: [0, 0, 1], b: [0, 1, 0] },
+        ];
+        const poly = (pts, fill, sw) =>
+            `<polygon points="${pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+        const parts = [];
+        const shrink = 0.78, hh = 0.5 * shrink;
+        for (const s of st) {
+            const f = faces.find(F => key(F.n) === key(s.n));
+            if (!f) continue;
+            const ctr = s.p.map((v, i) => v + 0.5 * s.n[i]);
+            const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sa, sb]) =>
+                pr(ctr.map((v, i) => v + hh * (sa * f.a[i] + sb * f.b[i]))));
+            parts.push(poly(pts, isLL(s) ? GREY : colorOf(s), size * 0.025));
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${parts.join('')}</svg>`;
+    }
+
+    function slotOfSet(set) {
+        const m = /^f2l_(FR|FL|BR|BL)/.exec(set || '');
+        return m ? m[1] : 'FR';
+    }
+
+    // Obrazek przypadku; auf = 0..3 obrotów U nałożonych na przypadek
+    function caseSVG(caseAlg, set, auf = 0, size = 200) {
+        let st;
+        try { st = caseState(caseAlg); } catch (e) { return `<div class="cube-error">${e.message}</div>`; }
+        if (auf) apply(st, AUFS[auf]);
+        const kind = kindOf(set);
+        if (kind === 'f2l') return isoSVG(st, slotOfSet(set), size);
+        return topSVG(st, kind, size);
+    }
+
+    function setupWithAuf(setup, auf) {
+        return [setup, AUFS[auf] || ''].filter(Boolean).join(' ');
+    }
+
+    return {
+        parse, movesToString, invertMoves, apply, solved, clone, normalize,
+        caseState, setupFromAlg, setupState, solves, isValidAlg, disturbedSlots,
+        mirrorY2, caseSVG, topSVG, isoSVG, kindOf, slotOfSet, setupWithAuf, AUFS,
+    };
+})();
+
+if (typeof module !== 'undefined') module.exports = Cube;

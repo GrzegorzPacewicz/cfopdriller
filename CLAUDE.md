@@ -1,0 +1,55 @@
+# CFOP Driller
+
+PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BLD AlgDriller (repo bldtrainer) — ten sam stack, styl i przebieg.
+
+## Stack
+- Vanilla JS/CSS/HTML
+- IndexedDB (store `cases`), localStorage (ustawienia, wybór przypadków, statystyki dzienne)
+- xlsx.js z CDN (import/eksport)
+- Service Worker (network-first)
+
+## Struktura
+- `index.html` — ekrany + modal edycji + modal pomocy
+- `css/style.css` — style z BLD AlgDriller + sekcja „CFOP Driller” na końcu
+- `js/cube.js` — model kostki (naklejki), parser notacji, `caseState`, walidacja (`solves`), `mirrorY2`, rysowanie SVG
+- `js/db.js` — IndexedDB
+- `js/import.js` — import/eksport Excel, przełożenie tylnych slotów
+- `js/stats.js` — ao5/ao12, kategorie, render statystyk
+- `js/game.js` — sesja treningowa (Game)
+- `js/app.js` — UI, nawigacja (history/Android back), nauka, edycja
+
+## Model kostki (cube.js)
+- Współrzędne: x → R, y → U, z → F. Naklejka: `p` (pozycja kostki), `n` (normalna), `hp`/`hn` (miejsce docelowe; kolor = `hn`)
+- Kolory: U żółty, F pomarańczowy, R niebieski, L zielony, B czerwony, D biały
+- `caseState(alg)` — stan, który alg rozwiązuje. Poprawnie obsługuje obroty (`y`, `x`, `d`…) w środku alga. NIE używać „odwrotność alga + normalizacja” — dla algów z obrotami daje zły stan
+- `setupFromAlg(alg)` — setup ze standardowego chwytu (z prefiksem obrotu, jeśli alg ma obroty netto)
+- `solves(state, alg, kind)` — sprawdzenie funkcjonalne z tolerancją AUF (pll: też AUF po; oll: F2L + orientacja; f2l: F2L)
+- `mirrorY2(alg)` — R↔L, F↔B, r↔l, f↔b; M, S, x, z odwrócone. FR → BL, FL → BR
+
+## Dane przypadku
+`{id: "set|nazwa", set, name, group, caseAlg, alg, alts[], setup, notes, order, results[], difficult, lastTrainedAt, derived, edited, verify}`
+- `caseAlg` definiuje obrazek; `alg` to alg wyświetlany/trenowany (zwykle równe)
+- `derived` — przypadek tylnego slotu przełożony automatycznie; `edited` — poprawiony ręcznie (re-import go nie nadpisuje)
+
+## Zestawy
+`pll`, `oll`, `f2l_FR`, `f2l_FL`, `f2l_BR`, `f2l_BL`, rozszerzenia `f2l_XX_nazwa`
+
+## UI Flow
+1. Menu → F2L (wybór slotu) / OLL / PLL
+2. Wybór przypadków: kategorie, grupy (chipsy), ręczny wybór (siatka miniatur); Start / Nauka
+3. Gra: odliczanie, przypadek → timer startuje sam, tap/spacja zatrzymuje, alg widoczny w pauzie
+4. Wyniki → Zapisz/Odrzuć
+
+## Uruchomienie lokalne
+```bash
+npx serve .
+```
+
+## Deploy
+GitHub Pages + Cloudflare subdomain: `cfopdriller.grzegorzpacewicz.pl` (CNAME)
+
+## Wydanie nowej wersji
+- Wersja i data w `index.html` (`<div class="version">`)
+- Wpis w Changelog w `README.md`
+- Po zmianie pliku JS/CSS podbij `?v=N` w `index.html` i w `ASSETS` w `sw.js` (oraz `CACHE_NAME`)
+- README i modal pomocy aktualizuj przy nowych funkcjach
