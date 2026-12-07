@@ -54,6 +54,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v1.8 (2026-12-07)
+- Import: usunięte fałszywe ostrzeżenia „alg psuje F2L” przy przypadkach F2L
+
 ### v1.7 (2026-12-07)
 - Uwagi przypadku edytowalne w oknie edycji (✎); ponowny import ich nie nadpisuje
 

@@ -59,7 +59,8 @@ function buildCase(set, row, order) {
     let state;
     try {
         Cube.parse(row.alg);
-        if (!Cube.isValidAlg(row.alg, kind)) {
+        // Dla F2L ten test nie ma sensu (alg na ułożonej kostce zawsze wyciąga parę) — tam sprawdzany jest slot
+        if (kind !== 'f2l' && !Cube.isValidAlg(row.alg, kind)) {
             warnings.push(`${setLabel(set)} ${row.name}: alg psuje F2L — sprawdź zapis`);
         }
         state = Cube.caseState(row.alg);
