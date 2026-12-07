@@ -25,6 +25,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - `setupFromAlg(alg)` — setup ze standardowego chwytu (z prefiksem obrotu, jeśli alg ma obroty netto)
 - `solves(state, alg, kind)` — sprawdzenie funkcjonalne z tolerancją AUF (pll: też AUF po; oll: F2L + orientacja; f2l: F2L)
 - `mirrorY2(alg)` — R↔L, F↔B, r↔l, f↔b; M, S, x, z odwrócone. FR → BL, FL → BR
+- Widok 3D F2L: rzut ortogonalny, azymut 45°, elewacja 22° (`ELEVATION`); kostka zawsze w standardowym chwycie, sloty prawe z prawej, lewe z lewej
 - `mirrorLR(alg)` — odbicie lustrzane: R↔L, r↔l, wszystkie ruchy odwrócone poza M i x. FR → FL (uzupełnia brakujące FL przy imporcie)
 
 ## Dane przypadku

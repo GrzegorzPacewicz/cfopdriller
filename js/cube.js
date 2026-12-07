@@ -256,36 +256,40 @@ const Cube = (() => {
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${parts.join('')}</svg>`;
     }
 
-    const SLOT_VIEW = { FR: ['', 'R'], FL: ['', 'L'], BR: ['', 'R'], BL: ['', 'L'] };
+    const SLOT_VIEW = { FR: 'R', FL: 'L', BR: 'R', BL: 'L' };
+    const ELEVATION = 22 * Math.PI / 180;   // kąt patrzenia z góry (izometria to ~35°)
 
-    // Widok izometryczny F2L: kostka trzymana normalnie (góra, przód i bok); prawe sloty z prawej, lewe z lewej
+    // Widok 3D F2L: kostka trzymana normalnie (góra, przód i bok); prawe sloty z prawej, lewe z lewej
     function isoSVG(state, slot = 'FR', size = 200) {
-        const [turn, sideName] = SLOT_VIEW[slot] || SLOT_VIEW.FR;
-        const st = clone(state);
-        if (turn) apply(st, turn);
-        const c30 = Math.cos(Math.PI / 6), sc = size / 6.2;
-        const cx0 = size / 2, cy0 = size / 2 + sc * 0.05;
+        const sideName = SLOT_VIEW[slot] || 'R';
         const sx = sideName === 'R' ? 1 : -1;
+        const a = Math.SQRT1_2, ce = Math.cos(ELEVATION), se = Math.sin(ELEVATION);
+        const height = 3 * ce + 3 * 2 * a * se;
+        const sc = (size * 0.9) / Math.max(height, 6 * a);
         const pr = ([X, Y, Z]) => sx === 1
-            ? [cx0 + (X - Z) * c30 * sc, cy0 + (-Y + (X + Z) * 0.5) * sc]
-            : [cx0 + (X + Z) * c30 * sc, cy0 + (-Y + (-X + Z) * 0.5) * sc];
+            ? [(X - Z) * a * sc, (-Y * ce + (X + Z) * a * se) * sc]
+            : [(X + Z) * a * sc, (-Y * ce + (-X + Z) * a * se) * sc];
         const faces = [
             { n: [0, 1, 0], a: [1, 0, 0], b: [0, 0, 1] },
             { n: [0, 0, 1], a: [1, 0, 0], b: [0, 1, 0] },
             { n: [sx, 0, 0], a: [0, 0, 1], b: [0, 1, 0] },
         ];
-        const poly = (pts, fill, sw) =>
-            `<polygon points="${pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-        const parts = [];
-        const shrink = 0.78, hh = 0.5 * shrink;
-        for (const s of st) {
+        const polys = [];
+        let minY = Infinity, maxY = -Infinity;
+        const hh = 0.5 * 0.86;
+        for (const s of state) {
             const f = faces.find(F => key(F.n) === key(s.n));
             if (!f) continue;
             const ctr = s.p.map((v, i) => v + 0.5 * s.n[i]);
             const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sa, sb]) =>
                 pr(ctr.map((v, i) => v + hh * (sa * f.a[i] + sb * f.b[i]))));
-            parts.push(poly(pts, isLL(s) ? GREY : colorOf(s), size * 0.025));
+            pts.forEach(([, y]) => { minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
+            polys.push({ pts, fill: isLL(s) ? GREY : colorOf(s) });
         }
+        const dx = size / 2, dy = (size - (maxY - minY)) / 2 - minY;
+        const sw = (size * 0.012).toFixed(2);
+        const parts = polys.map(({ pts, fill }) =>
+            `<polygon points="${pts.map(([x, y]) => `${(x + dx).toFixed(1)},${(y + dy).toFixed(1)}`).join(' ')}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"/>`);
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${parts.join('')}</svg>`;
     }
 

@@ -1,9 +1,9 @@
-const CACHE_NAME = 'cfopdriller-v4';
+const CACHE_NAME = 'cfopdriller-v5';
 const ASSETS = [
     '/',
     '/index.html',
     '/css/style.css?v=2',
-    '/js/cube.js?v=3',
+    '/js/cube.js?v=4',
     '/js/db.js?v=1',
     '/js/stats.js?v=1',
     '/js/import.js?v=2',

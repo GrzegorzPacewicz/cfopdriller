@@ -54,6 +54,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v1.4 (2026-12-07)
+- Widok 3D F2L z niższego kąta (22° zamiast izometrii 35°) — góra mniej dominuje, bliżej tego, jak patrzysz na kostkę w dłoniach
+
 ### v1.3 (2026-12-07)
 - Tylne sloty rysowane bez obracania kostki — tak, jak trzymasz ją przy układaniu (pomarańczowy z przodu)
 
