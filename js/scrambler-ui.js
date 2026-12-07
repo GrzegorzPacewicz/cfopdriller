@@ -53,7 +53,7 @@ const Scr = (() => {
         document.querySelectorAll('#scr-variant [data-variant]').forEach(b =>
             b.classList.toggle('active', b.dataset.variant === variant()));
         el('scr-inspection').classList.toggle('active', inspectionOn());
-        el('scr-inspection').textContent = `Inspekcja 15 s: ${inspectionOn() ? 'wł.' : 'wył.'}`;
+        el('scr-inspection').textContent = `Inspekcja: ${inspectionOn() ? 'wł.' : 'wył.'}`;
         el('scr-net').classList.toggle('hidden', !netOn());
         el('btn-scr-net').classList.toggle('active', netOn());
     }
@@ -101,8 +101,12 @@ const Scr = (() => {
         setFocus(false);
         setTimerText(time.toFixed(2), 'done');
         if (time >= 0.2) {
+            const prev = (await getSolves(current.variant)).map(x => x.time).pop();
             await addSolve({ variant: current.variant, time, scramble: current.scramble, date: Date.now() });
             renderStats();
+            const d = prev === undefined ? null : time - prev;
+            el('scr-delta').textContent = d === null ? '' : `(${d > 0 ? '+' : ''}${d.toFixed(2)})`;
+            el('scr-delta').className = `scr-delta ${d === null ? '' : d <= 0 ? 'faster' : 'slower'}`;
         }
         const shown = time.toFixed(2);
         newScramble();
@@ -154,23 +158,44 @@ const Scr = (() => {
     }
 
     // ---------- Statystyki ----------
+    const fmtT = v => (v === null || v === undefined || isNaN(v) ? '-' : v.toFixed(2));
+
+    // Średnia krocząca kończąca się na indeksie i (mo = bez odrzucania, ao = bez najlepszego i najgorszego)
+    function avgAt(times, i, n, trim) {
+        if (i + 1 < n) return NaN;
+        const w = times.slice(i + 1 - n, i + 1);
+        if (!trim) return mean(w);
+        return mean(w.sort((x, y) => x - y).slice(1, -1));
+    }
+
+    function rolling(times, n, trim) {
+        return times.map((_, i) => avgAt(times, i, n, trim));
+    }
+
+    function bestOf(arr) {
+        const v = arr.filter(x => !isNaN(x));
+        return v.length ? Math.min(...v) : NaN;
+    }
+
     async function renderStats() {
         const solves = await getSolves(variant());
         const times = solves.map(s => s.time);
-        const f = v => (v === null || v === undefined || isNaN(v) ? '-' : v.toFixed(2));
-        el('scr-aos').innerHTML = `ao5: ${f(ao5(times))}<br>ao12: ${f(ao12(times))}`;
-        el('scr-summary').textContent = `Sesja · ${times.length} ${times.length === 1 ? 'ułożenie' : 'ułożeń'} · najlepszy ${times.length ? Math.min(...times).toFixed(2) : '-'}`;
-        el('scr-stats').innerHTML = `
-            <div><span>ao5</span><strong>${f(ao5(times))}</strong></div>
-            <div><span>ao12</span><strong>${f(ao12(times))}</strong></div>
-            <div><span>najlepszy</span><strong>${times.length ? Math.min(...times).toFixed(2) : '-'}</strong></div>
-            <div><span>średnia</span><strong>${f(mean(times))}</strong></div>
-            <div><span>ułożeń</span><strong>${times.length}</strong></div>`;
-        const best = times.length ? Math.min(...times) : null;
-        el('scr-times').innerHTML = solves.slice(-50).reverse().map(s => `
-            <span class="scr-time ${s.time === best ? 'best' : ''}" title="${escapeAttr(s.scramble)}">
-                ${s.time.toFixed(2)}<button class="scr-del" data-id="${s.id}" aria-label="Usuń czas">×</button>
-            </span>`).join('');
+        const last = times.length - 1;
+        const rows = [['czas', 1, false], ['mo3', 3, false], ['ao5', 5, true], ['ao12', 12, true]];
+        const series = {};
+        rows.forEach(([name, n, trim]) => { series[name] = n === 1 ? times : rolling(times, n, trim); });
+
+        el('scr-aos').innerHTML = `ao5: ${fmtT(series.ao5[last])}<br>ao12: ${fmtT(series.ao12[last])}`;
+        el('scr-stats').innerHTML = `<thead><tr><th></th><th>obecny</th><th>najlepszy</th></tr></thead><tbody>` +
+            rows.map(([name]) => `<tr><th>${name}</th><td>${fmtT(series[name][last])}</td><td>${fmtT(bestOf(series[name]))}</td></tr>`).join('') +
+            '</tbody>';
+        el('scr-summary').innerHTML = `Ułożenia: <strong>${times.length}</strong> · śr. <strong>${fmtT(mean(times))}</strong>`;
+        const best = bestOf(times);
+        el('scr-times').innerHTML = solves.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => `
+            <tr class="scr-row ${s.time === best ? 'best' : ''}" data-id="${s.id}" data-time="${s.time.toFixed(2)}" title="${escapeAttr(s.scramble)}">
+                <td>${i + 1}</td><td>${s.time.toFixed(2)}</td><td>${fmtT(series.ao5[i])}</td><td>${fmtT(series.ao12[i])}</td>
+            </tr>`).join('');
+        return times;
     }
 
     function init() {
@@ -183,6 +208,7 @@ const Scr = (() => {
             renderControls();
             next = null;
             newScramble();
+            el('scr-delta').textContent = '';
             renderStats();
         });
         el('scr-inspection').addEventListener('click', () => {
@@ -196,10 +222,10 @@ const Scr = (() => {
             renderControls();
         });
         el('scr-times').addEventListener('click', async e => {
-            const b = e.target.closest('.scr-del');
-            if (!b || busy()) return;
-            if (!confirm(`Usunąć czas ${b.parentElement.firstChild.textContent.trim()}?`)) return;
-            await deleteSolve(Number(b.dataset.id));
+            const row = e.target.closest('.scr-row');
+            if (!row || busy()) return;
+            if (!confirm(`Usunąć czas ${row.dataset.time}?\n\nScramble: ${row.title}`)) return;
+            await deleteSolve(Number(row.dataset.id));
             renderStats();
         });
 

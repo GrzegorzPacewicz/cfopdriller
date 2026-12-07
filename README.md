@@ -59,6 +59,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v2.2 (2026-12-07)
+- Scrambler: tabela czasów jak w csTimerze — obecny/najlepszy czas, mo3, ao5, ao12 oraz lista ułożeń (#, czas, ao5, ao12); dotknięcie wiersza usuwa czas; różnica względem poprzedniego czasu pod timerem
+
 ### v2.1 (2026-12-07)
 - Scrambler: układ jak w csTimerze — duży scramble u góry, duży timer na środku z ao5/ao12, cały środek ekranu jako pole dotyku; siatka domyślnie schowana (przycisk „Siatka”), sesja zwinięta na dole
 
