@@ -10,7 +10,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L, OLL, PLL) na Rubika 3x3 — z 
 - Obrazki przypadków generowane z algów (symulacja kostki) — działa offline, każdy alg od razu „sprawdza się” obrazkiem
   - PLL: widok z góry z bokami, opcjonalnie losowy AUF
   - OLL: widok z góry, na bokach tylko żółte naklejki
-  - F2L: widok 3D, ostatnia warstwa wyszarzona; tylne sloty z obróconej perspektywy
+  - F2L: widok 3D, ostatnia warstwa wyszarzona; kostka trzymana normalnie (prawe sloty z prawej, lewe z lewej)
 - Schemat kolorów: żółty na górze, pomarańczowy z przodu
 - Walidacja przy imporcie i edycji: czy alternatywy i setup pasują do przypadku, czy alg F2L trafia w swój slot
 - Brakujące przypadki FL generowane jako odbicia lustrzane FR
@@ -53,6 +53,9 @@ Kolumny (pierwszy wiersz to nagłówek, kolejność dowolna):
 Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
 
 ## Changelog
+
+### v1.3 (2026-12-07)
+- Tylne sloty rysowane bez obracania kostki — tak, jak trzymasz ją przy układaniu (pomarańczowy z przodu)
 
 ### v1.2 (2026-12-07)
 - FL uzupełniany odbiciami lustrzanymi FR — wszystkie sloty mają komplet przypadków (także BR)

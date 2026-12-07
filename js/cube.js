@@ -256,9 +256,9 @@ const Cube = (() => {
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${parts.join('')}</svg>`;
     }
 
-    const SLOT_VIEW = { FR: ['', 'R'], FL: ['', 'L'], BR: ['y', 'R'], BL: ["y'", 'L'] };
+    const SLOT_VIEW = { FR: ['', 'R'], FL: ['', 'L'], BR: ['', 'R'], BL: ['', 'L'] };
 
-    // Widok izometryczny F2L: góra, przód i bok (prawy albo lewy); tylne sloty z obróconej perspektywy
+    // Widok izometryczny F2L: kostka trzymana normalnie (góra, przód i bok); prawe sloty z prawej, lewe z lewej
     function isoSVG(state, slot = 'FR', size = 200) {
         const [turn, sideName] = SLOT_VIEW[slot] || SLOT_VIEW.FR;
         const st = clone(state);
