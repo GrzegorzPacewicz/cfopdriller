@@ -163,6 +163,37 @@ async function importWorkbook(workbook) {
         throw new Error('Nie znaleziono arkuszy pll, oll ani f2l_XX');
     }
 
+    // FL uzupełniony odbiciami lustrzanymi FR (tylko przypadki, których nie ma w arkuszu f2l_FL)
+    if (bySet.f2l_FR) {
+        const fl = bySet.f2l_FL || [];
+        const names = new Set(fl.map(r => r.name));
+        const generated = [];
+        for (const rec of bySet.f2l_FR) {
+            const alg = Cube.mirrorLR(rec.alg);
+            const state = Cube.caseState(alg);
+            if (fl.some(f => Cube.solves(state, f.alg, 'f2l'))) continue;
+            let name = rec.name;
+            if (names.has(name)) name += ' (L)';
+            names.add(name);
+            generated.push({
+                ...rec,
+                id: caseId('f2l_FL', name),
+                set: 'f2l_FL',
+                name,
+                caseAlg: alg,
+                alg,
+                alts: rec.alts.map(x => Cube.mirrorLR(x)),
+                setup: rec.setup ? Cube.mirrorLR(rec.setup) : '',
+                notes: ['Wygenerowany jako odbicie lustrzane FR', rec.verify ? rec.notes : ''].filter(Boolean).join('; '),
+                derived: true,
+                results: [],
+            });
+        }
+        bySet.f2l_FL = [...fl, ...generated]
+            .sort((x, y) => x.name.localeCompare(y.name, 'pl', { numeric: true }))
+            .map((r, i) => ({ ...r, order: i }));
+    }
+
     // Tylne sloty: przełożone z FR/FL, chyba że arkusz f2l_BL/f2l_BR ma własny alg dla tej nazwy
     for (const [front, back] of Object.entries(MIRROR_SET)) {
         if (!bySet[front]) continue;

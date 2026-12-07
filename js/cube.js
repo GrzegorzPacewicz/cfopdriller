@@ -205,6 +205,16 @@ const Cube = (() => {
         }));
     }
 
+    // Odbicie lustrzane lewo-prawo: R↔L, r↔l; wszystkie ruchy odwrócone poza M i x (FR → FL)
+    function mirrorLR(alg) {
+        const MAP = { R: 'L', L: 'R', r: 'l', l: 'r' };
+        const KEEP = new Set(['M', 'x']);
+        return movesToString(parse(alg).map(({ b, n }) => ({
+            b: MAP[b] || b,
+            n: KEEP.has(b) ? n : (4 - n) % 4,
+        })));
+    }
+
     // ---------- Rysowanie ----------
     const COLORS = {
         '0,1,0': '#FFD43B', '0,-1,0': '#F1F3F7', '0,0,1': '#FF7A1A',
@@ -301,7 +311,7 @@ const Cube = (() => {
     return {
         parse, movesToString, invertMoves, apply, solved, clone, normalize,
         caseState, setupFromAlg, setupState, solves, isValidAlg, disturbedSlots,
-        mirrorY2, caseSVG, topSVG, isoSVG, kindOf, slotOfSet, setupWithAuf, AUFS,
+        mirrorY2, mirrorLR, caseSVG, topSVG, isoSVG, kindOf, slotOfSet, setupWithAuf, AUFS,
     };
 })();
 
