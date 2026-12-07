@@ -2473,3 +2473,34 @@ h3 {
 .scr-net .net-svg { width: 100%; height: auto; display: block; }
 #scrambler-screen.focus .scr-net { visibility: hidden; }
 .scr-net { position: static; margin-top: 0.75rem; width: min(50vw, 190px); }
+
+/* v2.5: scrambler mieści się na ekranie telefonu */
+#scrambler-screen {
+    height: 100%;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+.scr-scramble { font-size: clamp(1.15rem, min(6.2vw, 3.4vh), 2rem); margin-top: 0.25rem; }
+.scr-tap {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    justify-content: safe center;
+}
+.scr-timer { font-size: clamp(3rem, min(24vw, 11vh), 8rem); }
+.scr-delta { margin-top: 0.2rem; font-size: 1.1rem; min-height: 1.3em; }
+.scr-aos { margin-top: 0.2rem; font-size: 1.05rem; }
+.scr-bottom { height: min(27vh, 230px); flex-shrink: 0; }
+/* Obrazek po scramblu zastępuje w panelu lewą tabelę */
+.scr-net {
+    position: static;
+    margin: 0;
+    width: auto;
+    padding: 0;
+    background: none;
+    align-self: center;
+    max-width: 46vw;
+}
+.scr-net .net-svg { width: 100%; height: auto; max-height: calc(min(27vh, 230px) - 1rem); }
+.scr-bottom.net-on .scr-stats { display: none; }

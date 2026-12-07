@@ -59,6 +59,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v2.5 (2026-12-07)
+- Scrambler: układ dopasowany do wysokości ekranu telefonu (nic nie nachodzi na siebie); obrazek po scramblu w panelu na dole zamiast lewej tabeli
+
 ### v2.4 (2026-12-07)
 - Scrambler: wraca link „Scramble” — pokazuje/chowa obrazek kostki po scramblu (domyślnie schowany)
 

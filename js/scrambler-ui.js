@@ -75,6 +75,7 @@ const Scr = (() => {
         el('scr-inspection').classList.toggle('active', inspectionOn());
         el('scr-inspection').textContent = `Inspekcja: ${inspectionOn() ? 'wł.' : 'wył.'}`;
         el('scr-net').classList.toggle('hidden', !netOn());
+        el('scr-bottom').classList.toggle('net-on', netOn());
         el('btn-scr-net').classList.toggle('active', netOn());
     }
 
@@ -205,7 +206,7 @@ const Scr = (() => {
         const series = {};
         rows.forEach(([name, n, trim]) => { series[name] = n === 1 ? times : rolling(times, n, trim); });
 
-        el('scr-aos').innerHTML = `ao5: ${fmtT(series.ao5[last])}<br>ao12: ${fmtT(series.ao12[last])}`;
+        el('scr-aos').innerHTML = `ao5: ${fmtT(series.ao5[last])} &nbsp;·&nbsp; ao12: ${fmtT(series.ao12[last])}`;
         el('scr-stats').innerHTML = `<thead><tr><th></th><th>obecny</th><th>najlepszy</th></tr></thead><tbody>` +
             rows.map(([name]) => `<tr><th>${name}</th><td>${fmtT(series[name][last])}</td><td>${fmtT(bestOf(series[name]))}</td></tr>`).join('') +
             '</tbody>';
