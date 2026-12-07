@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=2" />
+    <link rel="stylesheet" href="css/style.css?v=3" />
   </head>
   <body>
     <div id="app">
@@ -42,7 +42,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v1.5 | 2026-12-07</div>
+          <div>v1.6 | 2026-12-07</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -301,7 +301,7 @@
             <h4>Trening</h4>
             <p><strong>Setup w treningu wyłączony</strong> — przypadek pojawia się i timer rusza od razu. Dotknij ekranu (lub spacja), gdy skończysz —
               czas obejmuje rozpoznanie i wykonanie.</p>
-            <p><strong>Setup w treningu włączony</strong> — pod obrazkiem jest setup, timer czeka. Nakręć przypadek, dotknij, żeby wystartować, i dotknij, żeby zatrzymać.
+            <p><strong>Setup w treningu włączony</strong> — pod obrazkiem jest setup, timer czeka. Nakręć przypadek, przytrzymaj palec (spację), aż czas zrobi się zielony, i puść — timer startuje. Dotknięcie zatrzymuje.
               Ustawienie zapamiętywane osobno dla każdego zestawu (domyślnie włączone dla F2L).</p>
             <p>Po zatrzymaniu pokazuje się nazwa przypadku i alg.</p>
             <p><strong>Nauka</strong> — obrazek, po dotknięciu alg, alternatywy i setup.</p>
@@ -323,7 +323,7 @@
     <script src="js/stats.js?v=1"></script>
     <script src="js/import.js?v=2"></script>
     <script src="js/game.js?v=1"></script>
-    <script src="js/app.js?v=2"></script>
+    <script src="js/app.js?v=3"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

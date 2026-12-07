@@ -274,7 +274,7 @@ function startNextCase() {
     if (currentGame.setupMode) {
         $('game-setup').textContent = caseSetup(c, c.auf);
         $('game-setup').classList.remove('hidden');
-        $('game-timer').innerHTML = '<span class="tap-hint">Nakręć przypadek i dotknij, żeby wystartować</span>';
+        $('game-timer').innerHTML = '<span class="tap-hint">Nakręć przypadek, przytrzymaj i puść, żeby wystartować</span>';
         gameState = 'awaitingStart';
         return;
     }
@@ -282,6 +282,7 @@ function startNextCase() {
 }
 
 function startCaseTiming() {
+    clearHold();
     $('game-setup').classList.add('hidden');
     $('game-timer').textContent = '';
     currentGame.startTimer();
@@ -308,11 +309,13 @@ function advanceGame() {
     else { gameState = 'idle'; endGame(); }
 }
 
-function handleGameTap(e) {
-    e.preventDefault();
-    if (!currentGame) return;
-    if (gameState === 'awaitingStart') { startCaseTiming(); return; }
-    if (gameState !== 'timing') return;
+// Start: przytrzymaj ≥ HOLD_MS i puść (jak stackmat). Stop: samo dotknięcie.
+const HOLD_MS = 300;
+let holdTimeout = null;
+let holdReady = false;
+let lastTouchAt = 0;
+
+function stopCaseTiming() {
     const time = currentGame.stopTimer();
     stopTimerDisplay();
     $('game-timer').textContent = `${time.toFixed(2)}s`;
@@ -327,8 +330,41 @@ function handleGameTap(e) {
     algPauseTimeout = setTimeout(() => { algPauseTimeout = null; advanceGame(); }, pause);
 }
 
+function clearHold() {
+    if (holdTimeout) clearTimeout(holdTimeout);
+    holdTimeout = null;
+    holdReady = false;
+    $('game-timer').classList.remove('holding', 'ready');
+}
+
+function onGamePress() {
+    if (!currentGame) return;
+    if (gameState === 'timing') { stopCaseTiming(); return; }
+    if (gameState !== 'awaitingStart') return;
+    gameState = 'holding';
+    $('game-timer').textContent = '0.00';
+    $('game-timer').classList.add('holding');
+    holdTimeout = setTimeout(() => {
+        holdTimeout = null;
+        holdReady = true;
+        $('game-timer').classList.replace('holding', 'ready');
+    }, HOLD_MS);
+}
+
+function onGameRelease() {
+    if (gameState !== 'holding') return;
+    const ready = holdReady;
+    clearHold();
+    if (ready) startCaseTiming();
+    else {
+        gameState = 'awaitingStart';
+        $('game-timer').innerHTML = '<span class="tap-hint">Przytrzymaj i puść, żeby wystartować</span>';
+    }
+}
+
 function pauseGame() {
     if (!currentGame || gameState === 'paused' || gameState === 'idle') return;
+    if (gameState === 'holding') { clearHold(); gameState = 'awaitingStart'; $('game-timer').textContent = ''; }
     pausedState = gameState;
     gameState = 'paused';
     stopTimerDisplay();
@@ -354,6 +390,8 @@ function resumeGame() {
         algPauseTimeout = setTimeout(() => { algPauseTimeout = null; advanceGame(); }, algPauseRemaining);
     } else if (gameState === 'countdown') {
         startCountdown(startNextCase);
+    } else if (gameState === 'awaitingStart') {
+        $('game-timer').innerHTML = '<span class="tap-hint">Przytrzymaj i puść, żeby wystartować</span>';
     }
 }
 
@@ -440,8 +478,12 @@ function initResultsHandlers() {
 
 function initGameHandlers() {
     const tap = $('game-tap-area');
-    tap.addEventListener('touchstart', handleGameTap, { passive: false });
-    tap.addEventListener('mousedown', handleGameTap);
+    // Po dotyku przeglądarka potrafi dosłać zdarzenia myszy — ignorujemy je przez chwilę
+    tap.addEventListener('touchstart', e => { e.preventDefault(); lastTouchAt = Date.now(); onGamePress(); }, { passive: false });
+    tap.addEventListener('touchend', e => { e.preventDefault(); lastTouchAt = Date.now(); onGameRelease(); }, { passive: false });
+    tap.addEventListener('touchcancel', () => { if (gameState === 'holding') onGameRelease(); });
+    tap.addEventListener('mousedown', e => { e.preventDefault(); if (Date.now() - lastTouchAt > 800) onGamePress(); });
+    tap.addEventListener('mouseup', e => { if (Date.now() - lastTouchAt > 800) onGameRelease(); });
     $('btn-pause').addEventListener('click', pauseGame);
     $('btn-pause-resume').addEventListener('click', resumeGame);
     $('btn-pause-finish').addEventListener('click', finishGameWithResults);
@@ -450,12 +492,15 @@ function initGameHandlers() {
         if (!$('game-screen').classList.contains('active')) return;
         if (e.code === 'Space') {
             e.preventDefault();
-            if (gameState === 'paused') return;
-            handleGameTap(e);
+            if (gameState === 'paused' || e.repeat) return;
+            onGamePress();
         } else if (e.code === 'Escape') {
             e.preventDefault();
             gameState === 'paused' ? resumeGame() : pauseGame();
         }
+    });
+    document.addEventListener('keyup', e => {
+        if (e.code === 'Space' && $('game-screen').classList.contains('active')) onGameRelease();
     });
 }
 

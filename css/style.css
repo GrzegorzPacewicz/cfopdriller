@@ -2232,3 +2232,7 @@ h3 {
     text-shadow: none;
     color: var(--text-secondary);
 }
+
+/* v1.6: przytrzymaj i puść */
+.game-timer.holding { color: var(--cat-regres-text); }
+.game-timer.ready { color: var(--success); }

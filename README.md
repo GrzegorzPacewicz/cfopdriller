@@ -16,7 +16,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L, OLL, PLL) na Rubika 3x3 — z 
 - Brakujące przypadki FL generowane jako odbicia lustrzane FR
 - Tylne sloty (BR, BL) generowane automatycznie z FL/FR (obrót o 180°); przypadki z krawędzią w slocie źle zorientowaną oznaczone do weryfikacji
 - Trening z timerem: jeden czas, po zatrzymaniu nazwa przypadku i alg
-- Setup w treningu (per zestaw, domyślnie dla F2L): setup pod obrazkiem, timer startuje tapnięciem po nakręceniu przypadku
+- Setup w treningu (per zestaw, domyślnie dla F2L): setup pod obrazkiem, timer startuje po przytrzymaniu i puszczeniu (jak stackmat)
 - Nauka (fiszki): obrazek → alg, alternatywy, setup
 - Wybór przypadków: tryby (Słabe, Utrzymanie, Nowe), kategorie, grupy z arkusza, ręczny wybór
 - Statystyki per zestaw: ao5, ao12, najlepszy, kategorie, trendy, ostatnie 7 dni
@@ -53,6 +53,10 @@ Kolumny (pierwszy wiersz to nagłówek, kolejność dowolna):
 Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
 
 ## Changelog
+
+### v1.6 (2026-12-07)
+- Start timera jak na stackmacie: przytrzymaj (≥ 0,3 s, czas zielony) i puść; stop nadal samym dotknięciem
+- Poprawka: dosłane przez przeglądarkę zdarzenia myszy po dotyku nie zatrzymują już timera
 
 ### v1.5 (2026-12-07)
 - Nowa ikona aplikacji: kostka w widoku 22°, jak obrazki w aplikacji
