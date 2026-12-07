@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cfopdriller-v5';
+const CACHE_NAME = 'cfopdriller-v6';
 const ASSETS = [
     '/',
     '/index.html',
@@ -9,7 +9,7 @@ const ASSETS = [
     '/js/import.js?v=2',
     '/js/game.js?v=1',
     '/js/app.js?v=2',
-    '/manifest.json'
+    '/manifest.json?v=2'
 ];
 
 self.addEventListener('install', (e) => {
