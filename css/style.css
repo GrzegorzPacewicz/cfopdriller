@@ -2195,3 +2195,40 @@ h3 {
     padding: 4%;
     box-sizing: border-box;
 }
+
+/* v1.1: setup i nazwa w treningu */
+.game-setup {
+    font-family: monospace;
+    font-size: 1.25rem;
+    color: var(--text-heading);
+    text-align: center;
+    padding: 0 1rem;
+}
+
+.game-reveal {
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.game-reveal.visible {
+    opacity: 1;
+}
+
+.game-reveal .game-alg {
+    opacity: 1;
+}
+
+.game-name {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text-heading);
+    margin-bottom: 0.35rem;
+}
+
+.game-timer .tap-hint {
+    font-size: 1rem;
+    font-weight: 400;
+    text-shadow: none;
+    color: var(--text-secondary);
+}

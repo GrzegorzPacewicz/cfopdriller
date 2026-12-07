@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=1" />
+    <link rel="stylesheet" href="css/style.css?v=2" />
   </head>
   <body>
     <div id="app">
@@ -42,7 +42,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v1.0 | 2026-12-07</div>
+          <div>v1.1 | 2026-12-07</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -115,6 +115,13 @@
               <option value="3000">3s</option>
             </select>
           </div>
+          <div class="case-display-setting" id="setup-setting">
+            <span>Setup w treningu:</span>
+            <div class="segmented">
+              <button type="button" data-setup="on">Wł</button>
+              <button type="button" data-setup="off">Wył</button>
+            </div>
+          </div>
           <div class="case-display-setting" id="auf-setting">
             <span>Losowy AUF:</span>
             <div class="segmented">
@@ -166,7 +173,11 @@
         <div class="game-main">
           <div id="game-countdown" class="game-countdown"></div>
           <div id="game-case" class="case-image"></div>
-          <div id="game-alg" class="game-alg"></div>
+          <div id="game-setup" class="game-setup hidden"></div>
+          <div id="game-reveal" class="game-reveal">
+            <div id="game-name" class="game-name"></div>
+            <div id="game-alg" class="game-alg"></div>
+          </div>
         </div>
         <div id="game-tap-area" class="game-tap-area">
           <div id="game-timer" class="game-timer"></div>
@@ -287,8 +298,11 @@
           </section>
           <section>
             <h4>Trening</h4>
-            <p>Przypadek pojawia się i timer rusza od razu. Dotknij ekranu (lub spacja), gdy skończysz — czas obejmuje rozpoznanie i wykonanie.
-              Po zatrzymaniu pokazuje się alg.</p>
+            <p><strong>Setup w treningu wyłączony</strong> — przypadek pojawia się i timer rusza od razu. Dotknij ekranu (lub spacja), gdy skończysz —
+              czas obejmuje rozpoznanie i wykonanie.</p>
+            <p><strong>Setup w treningu włączony</strong> — pod obrazkiem jest setup, timer czeka. Nakręć przypadek, dotknij, żeby wystartować, i dotknij, żeby zatrzymać.
+              Ustawienie zapamiętywane osobno dla każdego zestawu (domyślnie włączone dla F2L).</p>
+            <p>Po zatrzymaniu pokazuje się nazwa przypadku i alg.</p>
             <p><strong>Nauka</strong> — obrazek, po dotknięciu alg, alternatywy i setup.</p>
           </section>
           <section>
@@ -308,7 +322,7 @@
     <script src="js/stats.js?v=1"></script>
     <script src="js/import.js?v=1"></script>
     <script src="js/game.js?v=1"></script>
-    <script src="js/app.js?v=1"></script>
+    <script src="js/app.js?v=2"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

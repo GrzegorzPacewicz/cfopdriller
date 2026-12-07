@@ -37,7 +37,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 ## UI Flow
 1. Menu → F2L (wybór slotu) / OLL / PLL
 2. Wybór przypadków: kategorie, grupy (chipsy), ręczny wybór (siatka miniatur); Start / Nauka
-3. Gra: odliczanie, przypadek → timer startuje sam, tap/spacja zatrzymuje, alg widoczny w pauzie
+3. Gra: setup w treningu wył. → odliczanie, timer startuje sam; wł. (`localStorage setupMode:{set}`, domyślnie F2L) → setup pod obrazkiem, tap startuje. Tap/spacja zatrzymuje, nazwa + alg widoczne w pauzie
 4. Wyniki → Zapisz/Odrzuć
 
 ## Uruchomienie lokalne

@@ -14,7 +14,8 @@ PWA do treningu szybkości algorytmów CFOP (F2L, OLL, PLL) na Rubika 3x3 — z 
 - Schemat kolorów: żółty na górze, pomarańczowy z przodu
 - Walidacja przy imporcie i edycji: czy alternatywy i setup pasują do przypadku, czy alg F2L trafia w swój slot
 - Tylne sloty (BR, BL) generowane automatycznie z FL/FR (obrót o 180°); przypadki z krawędzią w slocie źle zorientowaną oznaczone do weryfikacji
-- Trening z timerem: jeden czas (rozpoznanie + wykonanie), alg pokazywany po zatrzymaniu
+- Trening z timerem: jeden czas, po zatrzymaniu nazwa przypadku i alg
+- Setup w treningu (per zestaw, domyślnie dla F2L): setup pod obrazkiem, timer startuje tapnięciem po nakręceniu przypadku
 - Nauka (fiszki): obrazek → alg, alternatywy, setup
 - Wybór przypadków: tryby (Słabe, Utrzymanie, Nowe), kategorie, grupy z arkusza, ręczny wybór
 - Statystyki per zestaw: ao5, ao12, najlepszy, kategorie, trendy, ostatnie 7 dni
@@ -51,6 +52,10 @@ Kolumny (pierwszy wiersz to nagłówek, kolejność dowolna):
 Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
 
 ## Changelog
+
+### v1.1 (2026-12-07)
+- Setup w treningu: przełącznik per zestaw (domyślnie włączony dla F2L), timer startuje tapnięciem
+- Nazwa przypadku pokazywana razem z algiem po zatrzymaniu timera
 
 ### v1.0 (2026-12-07)
 - Pierwsza wersja

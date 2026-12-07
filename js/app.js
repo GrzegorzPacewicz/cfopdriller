@@ -161,6 +161,10 @@ function renderSubsetControls() {
     $('selected-info').textContent = `Wybrane: ${selected.size} / ${setCases.length}`;
     localStorage.setItem(`selection:${currentSet}`, JSON.stringify([...selected]));
 
+    const setupOn = isSetupMode(currentSet);
+    document.querySelectorAll('#setup-setting [data-setup]').forEach(b =>
+        b.classList.toggle('active', (b.dataset.setup === 'on') === setupOn));
+
     const auf = localStorage.getItem('randomAuf') !== 'off';
     document.querySelectorAll('#auf-setting [data-auf]').forEach(b =>
         b.classList.toggle('active', (b.dataset.auf === 'on') === auf));
@@ -192,6 +196,10 @@ function initSubsetHandlers() {
         selected = new Set();
         renderSubsetControls();
     });
+    document.querySelectorAll('#setup-setting [data-setup]').forEach(b => b.addEventListener('click', () => {
+        localStorage.setItem(`setupMode:${currentSet}`, b.dataset.setup);
+        renderSubsetControls();
+    }));
     document.querySelectorAll('#auf-setting [data-auf]').forEach(b => b.addEventListener('click', () => {
         localStorage.setItem('randomAuf', b.dataset.auf);
         renderSubsetControls();
@@ -201,6 +209,12 @@ function initSubsetHandlers() {
     pause.addEventListener('change', () => localStorage.setItem('pauseDuration', pause.value));
     $('btn-start-game').addEventListener('click', startGame);
     $('btn-start-flashcard').addEventListener('click', startFlashcard);
+}
+
+// Setup w treningu: zapamiętywany per zestaw, domyślnie włączony dla F2L
+function isSetupMode(set) {
+    const v = localStorage.getItem(`setupMode:${set}`);
+    return v ? v === 'on' : Cube.kindOf(set) === 'f2l';
 }
 
 function selectedCases() {
@@ -215,14 +229,18 @@ function startGame() {
     currentGame = new Game(cases, { randomAuf });
     $('game-case').innerHTML = '';
     $('game-alg').textContent = '';
-    $('game-alg').classList.remove('visible');
+    $('game-name').textContent = '';
+    $('game-reveal').classList.remove('visible');
+    $('game-setup').classList.add('hidden');
     $('game-timer').textContent = '';
     $('game-avg').textContent = '';
     $('game-progress').textContent = '';
     $('game-tap-area').classList.remove('timing');
     $('game-screen').classList.remove('timing');
+    currentGame.setupMode = isSetupMode(currentSet);
     showScreen('game-screen');
-    startCountdown(startNextCase);
+    if (currentGame.setupMode) startNextCase();
+    else startCountdown(startNextCase);
 }
 
 function startCountdown(callback) {
@@ -246,11 +264,25 @@ function startCountdown(callback) {
 function startNextCase() {
     const c = currentGame.current();
     $('game-case').innerHTML = caseSVG(c, c.auf, 260);
+    $('game-name').textContent = c.name;
     $('game-alg').textContent = c.alg;
-    $('game-alg').classList.remove('visible');
+    $('game-reveal').classList.remove('visible');
     $('game-progress').textContent = currentGame.progress();
     const avg = currentGame.average();
     $('game-avg').textContent = avg ? `avg ${avg.toFixed(2)}` : '';
+    $('game-timer').textContent = '';
+    if (currentGame.setupMode) {
+        $('game-setup').textContent = caseSetup(c, c.auf);
+        $('game-setup').classList.remove('hidden');
+        $('game-timer').innerHTML = '<span class="tap-hint">Nakręć przypadek i dotknij, żeby wystartować</span>';
+        gameState = 'awaitingStart';
+        return;
+    }
+    startCaseTiming();
+}
+
+function startCaseTiming() {
+    $('game-setup').classList.add('hidden');
     $('game-timer').textContent = '';
     currentGame.startTimer();
     startTimerDisplay();
@@ -278,14 +310,16 @@ function advanceGame() {
 
 function handleGameTap(e) {
     e.preventDefault();
-    if (!currentGame || gameState !== 'timing') return;
+    if (!currentGame) return;
+    if (gameState === 'awaitingStart') { startCaseTiming(); return; }
+    if (gameState !== 'timing') return;
     const time = currentGame.stopTimer();
     stopTimerDisplay();
     $('game-timer').textContent = `${time.toFixed(2)}s`;
     $('game-tap-area').classList.remove('timing');
     $('game-screen').classList.remove('timing');
     currentGame.saveResult(time);
-    $('game-alg').classList.add('visible');
+    $('game-reveal').classList.add('visible');
     gameState = 'showingAlg';
     const pause = parseInt($('pause-duration').value, 10) || 0;
     algPauseRemaining = pause;
