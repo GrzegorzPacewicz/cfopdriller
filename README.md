@@ -59,6 +59,11 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v2.6 (2026-12-07)
+- Scrambler: sesje — osobne dla każdego wariantu, nowa automatycznie każdego dnia, ręczne zakładanie, zmiana nazwy, scalanie i usuwanie; dotychczasowe ułożenia rozdzielone na sesje dzienne
+- Statystyki: nowa zakładka Scrambler (podsumowanie wariantów i tabela sesji); ułożenia scramblera wliczane do „Ostatnich 7 dni”
+- Poprawka: przycisk „← Menu” w scramblerze znów wraca do menu
+
 ### v2.5 (2026-12-07)
 - Scrambler: układ dopasowany do wysokości ekranu telefonu (nic nie nachodzi na siebie); obrazek po scramblu w panelu na dole zamiast lewej tabeli
 

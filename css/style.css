@@ -2504,3 +2504,31 @@ h3 {
 }
 .scr-net .net-svg { width: 100%; height: auto; max-height: calc(min(27vh, 230px) - 1rem); }
 .scr-bottom.net-on .scr-stats { display: none; }
+
+/* v2.6: sesje scramblera */
+.scr-session-row { position: relative; display: flex; align-items: center; gap: 0.2rem; margin-bottom: 0.15rem; }
+.scr-session {
+    flex: 1; min-width: 0;
+    background: var(--bg-primary); color: var(--text-primary);
+    border: 1px solid transparent; border-radius: 0.375rem;
+    padding: 0.25rem 0.4rem; font-size: 0.85rem;
+}
+.scr-session-menu {
+    position: absolute; right: 0; bottom: 100%; z-index: 30;
+    display: flex; flex-direction: column;
+    background: var(--bg-card); border: 1px solid var(--accent); border-radius: 0.5rem;
+    overflow: hidden; min-width: 10rem; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.scr-session-menu button {
+    background: none; border: none; text-align: left;
+    padding: 0.6rem 0.8rem; color: var(--text-primary); font-size: 0.9rem; cursor: pointer;
+}
+.scr-session-menu button + button { border-top: 1px solid rgba(127, 127, 127, 0.2); }
+.scr-session-menu button.danger { color: var(--cat-regres-text); }
+.merge-list { max-height: 40vh; overflow-y: auto; }
+.merge-name {
+    width: 100%; font: inherit; padding: 0.45rem 0.6rem;
+    background: var(--bg-card); color: var(--text-primary);
+    border: 2px solid transparent; border-radius: 0.375rem;
+}
+.merge-name:focus { outline: none; border-color: var(--accent); }

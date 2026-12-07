@@ -1,6 +1,6 @@
 // IndexedDB: jeden store 'cases' — każdy przypadek to {id, set, name, group, caseAlg, alg, alts, setup, notes, results, ...}
 const DB_NAME = 'cfopdriller';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let db = null;
 
@@ -18,6 +18,10 @@ function initDB() {
             if (!database.objectStoreNames.contains('solves')) {
                 const solves = database.createObjectStore('solves', { keyPath: 'id', autoIncrement: true });
                 solves.createIndex('variant', 'variant', { unique: false });
+            }
+            if (!database.objectStoreNames.contains('sessions')) {
+                const sessions = database.createObjectStore('sessions', { keyPath: 'id', autoIncrement: true });
+                sessions.createIndex('variant', 'variant', { unique: false });
             }
         };
     });
@@ -160,6 +164,56 @@ async function getSolves(variant) {
 
 function deleteSolve(id) {
     return reqPromise(db.transaction('solves', 'readwrite').objectStore('solves').delete(id));
+}
+
+function putSolve(solve) {
+    return reqPromise(db.transaction('solves', 'readwrite').objectStore('solves').put(solve));
+}
+
+// ---------- Scrambler: sesje {id, variant, name, created, auto} ----------
+async function getSessions(variant) {
+    const list = await reqPromise(db.transaction('sessions', 'readonly').objectStore('sessions').index('variant').getAll(variant));
+    return list.sort((a, b) => a.created - b.created);
+}
+
+function getSession(id) {
+    return reqPromise(db.transaction('sessions', 'readonly').objectStore('sessions').get(id));
+}
+
+function addSession(session) {
+    return reqPromise(db.transaction('sessions', 'readwrite').objectStore('sessions').add(session));
+}
+
+function putSession(session) {
+    return reqPromise(db.transaction('sessions', 'readwrite').objectStore('sessions').put(session));
+}
+
+// Usuwa sesję razem z jej ułożeniami
+function deleteSessionWithSolves(sessionId, solveIds) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(['sessions', 'solves'], 'readwrite');
+        tx.objectStore('sessions').delete(sessionId);
+        solveIds.forEach(id => tx.objectStore('solves').delete(id));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+// Scala sesje: ułożenia przechodzą do `targetId`, pozostałe sesje są usuwane
+function mergeSessions(targetId, name, otherIds, solves) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(['sessions', 'solves'], 'readwrite');
+        const sessions = tx.objectStore('sessions');
+        const req = sessions.get(targetId);
+        req.onsuccess = () => {
+            sessions.put({ ...req.result, name, auto: false });
+            otherIds.forEach(id => sessions.delete(id));
+        };
+        const store = tx.objectStore('solves');
+        solves.filter(s => otherIds.includes(s.sessionId)).forEach(s => store.put({ ...s, sessionId: targetId }));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
 }
 
 function clearAllData() {

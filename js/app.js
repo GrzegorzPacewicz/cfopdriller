@@ -730,9 +730,9 @@ const statsSort = {};
 
 async function showStats() {
     const sets = sortSets(await getSets());
-    $('stats-tabs').innerHTML = [['global', 'Ogólne'], ...sets.map(s => [s, setLabel(s)])]
+    $('stats-tabs').innerHTML = [['global', 'Ogólne'], ...sets.map(s => [s, setLabel(s)]), ['scrambler', 'Scrambler']]
         .map(([k, l]) => `<button class="stats-tab ${k === currentStatsTab ? 'active' : ''}" data-tab="${k}">${l}</button>`).join('');
-    if (currentStatsTab !== 'global' && !sets.includes(currentStatsTab)) currentStatsTab = 'global';
+    if (!['global', 'scrambler'].includes(currentStatsTab) && !sets.includes(currentStatsTab)) currentStatsTab = 'global';
     showScreen('stats-screen');
     renderStatsTab(currentStatsTab);
 }
@@ -744,6 +744,10 @@ async function renderStatsTab(tab) {
     document.querySelectorAll('#stats-tabs .stats-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
     if (tab === 'global') {
         $('stats-panel').innerHTML = await renderGlobalStats();
+        return;
+    }
+    if (tab === 'scrambler') {
+        $('stats-panel').innerHTML = await Scr.renderStatsPanel();
         return;
     }
     const analysis = analyzeSet(await getCasesBySet(tab));
