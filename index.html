@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=8" />
+    <link rel="stylesheet" href="css/style.css?v=9" />
   </head>
   <body>
     <div id="app">
@@ -43,7 +43,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v2.2 | 2026-12-07</div>
+          <div>v2.3 | 2026-12-07</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -67,21 +67,20 @@
           </div>
         </div>
         <div class="scr-body">
+          <div class="scr-nav">
+            <button id="btn-scr-prev" class="scr-link">← Poprzedni</button>
+            <button id="btn-scr-next" class="scr-link">Następny →</button>
+          </div>
           <div id="scr-scramble" class="scr-scramble"></div>
           <div class="scr-sub">
             <span id="scr-hint" class="scr-hint"></span>
-            <span class="scr-actions">
-              <button id="scr-inspection" class="scr-link"></button>
-              <button id="btn-scr-net" class="scr-link">Siatka</button>
-              <button id="btn-scr-next" class="scr-link">Nowy</button>
-            </span>
+            <button id="scr-inspection" class="scr-link"></button>
           </div>
         </div>
         <div id="scr-tap" class="scr-tap">
           <div id="scr-timer" class="scr-timer">0.00</div>
           <div id="scr-delta" class="scr-delta"></div>
           <div id="scr-aos" class="scr-aos"></div>
-          <div id="scr-net" class="scr-net hidden"></div>
         </div>
         <div class="scr-bottom" id="scr-bottom">
           <table id="scr-stats" class="scr-stats"></table>
@@ -356,7 +355,7 @@
             <h4>Scrambler F2L</h4>
             <p>Losowe stany jak w csTimerze (solver min2phase): <strong>Cross</strong> — ułożony krzyż, reszta losowa;
               <strong>2 sloty</strong> / <strong>1 slot</strong> — dodatkowo 2 lub 3 losowo wybrane pary ułożone, do ułożenia ostatnie sloty i ostatnia warstwa.</p>
-            <p>Trzymaj kostkę żółtym do góry i zielonym do przodu (biały krzyż na dole). Przycisk „Siatka” pokazuje, jak kostka ma wyglądać po scramblu (domyślnie schowana).</p>
+            <p>Trzymaj kostkę żółtym do góry i zielonym do przodu (biały krzyż na dole). „← Poprzedni” wraca do wcześniejszego scramble’a (np. żeby powtórzyć ułożenie), „Następny →” idzie dalej.</p>
             <p>Start: przytrzymaj (czas zielony) i puść; stop: dotknięcie. Z inspekcją: dotknięcie startuje 15 s inspekcji (po 15 s pokazuje +2, po 17 s DNF — tylko informacyjnie).
               Tabela na dole: obecne i najlepsze czas/mo3/ao5/ao12 oraz lista ułożeń — dotknij wiersza, żeby usunąć czas.</p>
           </section>
@@ -380,7 +379,7 @@
     <script src="js/lib/min2phase.js?v=1"></script>
     <script src="js/scrambler.js?v=1"></script>
     <script src="js/app.js?v=6"></script>
-    <script src="js/scrambler-ui.js?v=3"></script>
+    <script src="js/scrambler-ui.js?v=4"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

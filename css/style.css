@@ -2306,7 +2306,8 @@ h3 {
     color: var(--text-secondary);
 }
 
-.scr-actions { display: flex; gap: 0.5rem; }
+.scr-nav { display: flex; justify-content: space-between; margin-top: 0.25rem; }
+.scr-link:disabled { color: var(--text-secondary); opacity: 0.5; cursor: default; text-decoration: none; }
 
 .scr-hint { color: var(--text-secondary); }
 
@@ -2347,18 +2348,6 @@ h3 {
     font-variant-numeric: tabular-nums;
 }
 
-.scr-net {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: min(46vw, 200px);
-    background: var(--bg-card);
-    border-radius: 0.75rem;
-    padding: 0.4rem;
-    pointer-events: none;
-}
-
-.scr-net .net-svg { width: 100%; height: auto; display: block; }
 
 .scr-bottom {
     display: grid;
@@ -2451,8 +2440,7 @@ h3 {
 #scrambler-screen.focus .scr-top,
 #scrambler-screen.focus .scr-body,
 #scrambler-screen.focus .scr-bottom,
-#scrambler-screen.focus .scr-aos,
-#scrambler-screen.focus .scr-net { visibility: hidden; }
+#scrambler-screen.focus .scr-aos { visibility: hidden; }
 
 #scrambler-screen.focus .scr-tap {
     position: fixed;

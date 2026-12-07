@@ -1,8 +1,10 @@
-// Ekran Scramblera F2L: scramble + siatka, timer (przytrzymaj i puść), opcjonalna inspekcja, statystyki
+// Ekran Scramblera F2L: scramble (poprzedni/następny), timer (przytrzymaj i puść), opcjonalna inspekcja, statystyki
 const Scr = (() => {
     let state = 'idle';          // idle | inspecting | holding | timing
     let holdFrom = 'idle';       // stan, do którego wraca nieudane przytrzymanie
     let current = null;          // {scramble, facelets, variant}
+    let history = [];            // scramble'y bieżącego wariantu (poprzedni/następny)
+    let pos = -1;                // indeks `current` w `history`
     let next = null;             // scramble przygotowany z wyprzedzeniem
     let startTime = 0;
     let inspectStart = 0;
@@ -14,7 +16,6 @@ const Scr = (() => {
     const el = id => document.getElementById(id);
     const variant = () => localStorage.getItem('scrVariant') || 'cross';
     const inspectionOn = () => localStorage.getItem('scrInspection') === 'on';
-    const netOn = () => localStorage.getItem('scrNet') === 'on';
 
     function busy() {
         return state !== 'idle';
@@ -24,7 +25,8 @@ const Scr = (() => {
         renderControls();
         showScreen('scrambler-screen');
         el('scr-scramble').textContent = 'Generuję…';
-        el('scr-net').innerHTML = '';
+        history = [];
+        pos = -1;
         setTimeout(() => { newScramble(); renderStats(); }, 30);
     }
 
@@ -34,7 +36,9 @@ const Scr = (() => {
         }, 50);
     }
 
+    // Następny: wraca do przodu w historii albo generuje nowy
     function newScramble() {
+        if (pos < history.length - 1) { pos++; showCurrent(); return; }
         try {
             current = next && next.variant === variant() ? next : Scrambler.generate(variant());
         } catch (e) {
@@ -42,11 +46,25 @@ const Scr = (() => {
             return;
         }
         next = null;
-        el('scr-scramble').textContent = current.scramble;
-        el('scr-net').innerHTML = Scrambler.netSVG(current.facelets, 300);
-        el('scr-hint').textContent = `Stop po ${Scrambler.VARIANTS[current.variant].stopAfter}`;
-        setTimerText('0.00');
+        history.push(current);
+        if (history.length > 50) history.shift();
+        pos = history.length - 1;
+        showCurrent();
         prefetch();
+    }
+
+    function prevScramble() {
+        if (pos <= 0) return;
+        pos--;
+        showCurrent();
+    }
+
+    function showCurrent() {
+        current = history[pos];
+        el('scr-scramble').textContent = current.scramble;
+        el('scr-hint').textContent = `Stop po ${Scrambler.VARIANTS[current.variant].stopAfter}`;
+        el('btn-scr-prev').disabled = pos <= 0;
+        setTimerText('0.00');
     }
 
     function renderControls() {
@@ -54,8 +72,6 @@ const Scr = (() => {
             b.classList.toggle('active', b.dataset.variant === variant()));
         el('scr-inspection').classList.toggle('active', inspectionOn());
         el('scr-inspection').textContent = `Inspekcja: ${inspectionOn() ? 'wł.' : 'wył.'}`;
-        el('scr-net').classList.toggle('hidden', !netOn());
-        el('btn-scr-net').classList.toggle('active', netOn());
     }
 
     function setTimerText(t, cls = '') {
@@ -207,6 +223,8 @@ const Scr = (() => {
             localStorage.setItem('scrVariant', b.dataset.variant);
             renderControls();
             next = null;
+            history = [];
+            pos = -1;
             newScramble();
             el('scr-delta').textContent = '';
             renderStats();
@@ -217,10 +235,7 @@ const Scr = (() => {
             renderControls();
         });
         el('btn-scr-next').addEventListener('click', () => { if (!busy()) newScramble(); });
-        el('btn-scr-net').addEventListener('click', () => {
-            localStorage.setItem('scrNet', netOn() ? 'off' : 'on');
-            renderControls();
-        });
+        el('btn-scr-prev').addEventListener('click', () => { if (!busy()) prevScramble(); });
         el('scr-times').addEventListener('click', async e => {
             const row = e.target.closest('.scr-row');
             if (!row || busy()) return;

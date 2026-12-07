@@ -21,7 +21,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L, OLL, PLL) na Rubika 3x3 — z 
 - Wybór przypadków: tryby (Słabe, Utrzymanie, Nowe), kategorie, grupy z arkusza, ręczny wybór
 - Statystyki per zestaw: ao5, ao12, najlepszy, kategorie, trendy, ostatnie 7 dni
 - Edycja algów w aplikacji z kontrolą, czy alg rozwiązuje pokazany przypadek
-- Scrambler F2L: losowe stany z ułożonym krzyżem / slotami (min2phase), siatka po scramblu, timer, inspekcja, statystyki
+- Scrambler F2L: losowe stany z ułożonym krzyżem / slotami (min2phase), poprzedni/następny scramble, timer, inspekcja, statystyki
 - Działa offline (PWA)
 
 ## Import
@@ -58,6 +58,9 @@ Solver scrambli: [min2phase.js](https://github.com/cs0x7f/min2phase.js) © Chen 
 Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
 
 ## Changelog
+
+### v2.3 (2026-12-07)
+- Scrambler: zamiast siatki przyciski „← Poprzedni” / „Następny →” nad scramblem (powrót do wcześniejszego scramble’a)
 
 ### v2.2 (2026-12-07)
 - Scrambler: tabela czasów jak w csTimerze — obecny/najlepszy czas, mo3, ao5, ao12 oraz lista ułożeń (#, czas, ao5, ao12); dotknięcie wiersza usuwa czas; różnica względem poprzedniego czasu pod timerem
