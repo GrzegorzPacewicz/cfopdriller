@@ -54,6 +54,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v1.7 (2026-12-07)
+- Uwagi przypadku edytowalne w oknie edycji (✎); ponowny import ich nie nadpisuje
+
 ### v1.6 (2026-12-07)
 - Start timera jak na stackmacie: przytrzymaj (≥ 0,3 s, czas zielony) i puść; stop nadal samym dotknięciem
 - Poprawka: dosłane przez przeglądarkę zdarzenia myszy po dotyku nie zatrzymują już timera

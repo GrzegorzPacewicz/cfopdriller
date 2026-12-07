@@ -31,7 +31,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 ## Dane przypadku
 `{id: "set|nazwa", set, name, group, caseAlg, alg, alts[], setup, notes, order, results[], difficult, lastTrainedAt, derived, edited, verify}`
 - `caseAlg` definiuje obrazek; `alg` to alg wyświetlany/trenowany (zwykle równe)
-- `derived` — przypadek tylnego slotu przełożony automatycznie; `edited` — poprawiony ręcznie (re-import go nie nadpisuje)
+- `derived` — przypadek wygenerowany automatycznie (FL z lustra, BR/BL); `edited` — alg poprawiony ręcznie; `notesEdited` — uwagi poprawione ręcznie (re-import nie nadpisuje uwag ani flagi `verify`)
 
 ## Zestawy
 `pll`, `oll`, `f2l_FR`, `f2l_FL`, `f2l_BR`, `f2l_BL`, rozszerzenia `f2l_XX_nazwa`

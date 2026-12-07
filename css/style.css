@@ -2236,3 +2236,8 @@ h3 {
 /* v1.6: przytrzymaj i puść */
 .game-timer.holding { color: var(--cat-regres-text); }
 .game-timer.ready { color: var(--success); }
+
+#edit-modal #edit-modal-notes {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 0.9rem;
+}

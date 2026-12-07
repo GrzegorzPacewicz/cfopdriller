@@ -592,8 +592,7 @@ async function openEditModal(id, origin) {
     $('edit-modal-alg').value = editCase.alg;
     $('edit-modal-alts').value = (editCase.alts || []).join('\n');
     $('edit-modal-setup').textContent = caseSetup(editCase);
-    $('edit-modal-notes').textContent = editCase.notes || '';
-    $('edit-modal-notes').classList.toggle('hidden', !editCase.notes);
+    $('edit-modal-notes').value = editCase.notes || '';
     $('edit-modal-difficult').checked = !!editCase.difficult;
     $('edit-modal-verify').checked = !!editCase.verify;
     $('edit-modal-warning').classList.add('hidden');
@@ -632,6 +631,11 @@ async function saveEdit(force = false) {
         difficult: $('edit-modal-difficult').checked,
         verify: $('edit-modal-verify').checked,
     };
+    const notes = $('edit-modal-notes').value.replace(/\s+/g, ' ').trim();
+    if (notes !== (editCase.notes || '')) {
+        changes.notes = notes;
+        changes.notesEdited = true;
+    }
     if (alg !== editCase.alg || alts.join('|') !== (editCase.alts || []).join('|')) {
         changes.edited = true;
         if (editCase.verify && $('edit-modal-verify').checked === editCase.verify) changes.verify = false;

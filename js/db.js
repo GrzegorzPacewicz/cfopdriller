@@ -65,6 +65,12 @@ function saveImportedCases(cases) {
                     newCase.results = existing.results || [];
                     newCase.difficult = !!existing.difficult;
                     newCase.lastTrainedAt = existing.lastTrainedAt;
+                    if (existing.notesEdited) {
+                        // Uwagi poprawione w aplikacji wygrywają z arkuszem i z automatycznymi
+                        newCase.notes = existing.notes;
+                        newCase.verify = !!existing.verify;
+                        newCase.notesEdited = true;
+                    }
                     if (existing.edited && newCase.derived) {
                         // Ręcznie poprawiony przypadek przełożony automatycznie — zostaje wersja użytkownika
                         newCase.alg = existing.alg;
