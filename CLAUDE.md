@@ -31,6 +31,8 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 ## Dane przypadku
 `{id: "set|nazwa", set, name, group, caseAlg, alg, alts[], setup, notes, order, results[], difficult, lastTrainedAt, derived, edited, verify}`
 - `caseAlg` definiuje obrazek; `alg` to alg wyświetlany/trenowany (zwykle równe)
+- `importName` — nazwa z arkusza; po zmianie nazwy w aplikacji (`renameCase`, nowe `id`) import dopasowuje po niej
+- Import synchronizuje: w zestawach obecnych w pliku przypadki spoza pliku są usuwane po potwierdzeniu (`confirmDelete`)
 - `derived` — przypadek wygenerowany automatycznie (FL z lustra, BR/BL); `edited` — alg poprawiony ręcznie; `notesEdited` — uwagi poprawione ręcznie (re-import nie nadpisuje uwag ani flagi `verify`)
 
 ## Zestawy

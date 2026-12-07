@@ -48,11 +48,15 @@ Kolumny (pierwszy wiersz to nagłówek, kolejność dowolna):
 - Wymagane: `nazwa`, `alg`. Kolumn `alt` może być więcej (`alt3`…).
 - Pusty `setup` → odwrotność alga.
 - Wiersze z „DO WERYFIKACJI” lub „POPRAWIONO” w uwagach trafiają do filtra „Do weryfikacji”.
-- Ponowny import zachowuje wyniki i ręczne poprawki przełożonych przypadków.
+- Ponowny import zachowuje wyniki, ręczne poprawki algów, uwag i nazw. Przypadki, których nie ma już w arkuszu, usuwa po potwierdzeniu (tylko w zestawach obecnych w pliku).
 
 Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
 
 ## Changelog
+
+### v1.9 (2026-12-07)
+- Import synchronizuje zestawy z pliku: przypadki usunięte z arkusza są usuwane (po potwierdzeniu)
+- Edycja: zmiana nazwy przypadku (wyniki zostają, ponowny import ją respektuje) i usuwanie przypadku
 
 ### v1.8 (2026-12-07)
 - Import: usunięte fałszywe ostrzeżenia „alg psuje F2L” przy przypadkach F2L

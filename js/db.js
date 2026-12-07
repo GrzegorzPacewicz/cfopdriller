@@ -111,6 +111,39 @@ function setDifficult(id, difficult) {
     return updateCase(id, { difficult });
 }
 
+function deleteCase(id) {
+    return reqPromise(db.transaction('cases', 'readwrite').objectStore('cases').delete(id));
+}
+
+function deleteCases(ids) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('cases', 'readwrite');
+        const store = tx.objectStore('cases');
+        ids.forEach(id => store.delete(id));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+// Zmiana nazwy = nowy klucz; wyniki i reszta danych przechodzą na nowy rekord
+async function renameCase(id, newName) {
+    const c = await getCase(id);
+    if (!c) throw new Error('Nie znaleziono przypadku');
+    const newId = caseId(c.set, newName);
+    if (newId === id) return c;
+    if (await getCase(newId)) throw new Error(`Przypadek „${newName}” już istnieje w tym zestawie`);
+    const renamed = { ...c, id: newId, name: newName, importName: c.importName || c.name, updatedAt: Date.now() };
+    await new Promise((resolve, reject) => {
+        const tx = db.transaction('cases', 'readwrite');
+        const store = tx.objectStore('cases');
+        store.delete(id);
+        store.put(renamed);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+    return renamed;
+}
+
 function clearAllData() {
     return reqPromise(db.transaction('cases', 'readwrite').objectStore('cases').clear());
 }

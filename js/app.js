@@ -587,7 +587,7 @@ async function openEditModal(id, origin) {
     editingId = id;
     editOrigin = origin;
     $('edit-modal-image').innerHTML = caseSVG(editCase, 0, 160);
-    $('edit-modal-name').textContent = editCase.name;
+    $('edit-modal-name').value = editCase.name;
     $('edit-modal-group').textContent = [setLabel(editCase.set), editCase.group].filter(Boolean).join(' · ');
     $('edit-modal-alg').value = editCase.alg;
     $('edit-modal-alts').value = (editCase.alts || []).join('\n');
@@ -656,11 +656,22 @@ async function saveEdit(force = false) {
         $('edit-modal-force').classList.remove('hidden');
         return;
     }
+    const newName = $('edit-modal-name').value.replace(/\s+/g, ' ').trim();
+    if (!newName) { warn('Nazwa nie może być pusta'); return; }
+    if (newName !== editCase.name) {
+        try {
+            const renamed = await renameCase(editingId, newName);
+            renameInSelection(editCase.set, editingId, renamed.id);
+            if (flash) flash.cases.forEach(c => { if (c.id === editingId) { c.id = renamed.id; c.name = newName; } });
+            editingId = renamed.id;
+        } catch (e) { warn(e.message); return; }
+    }
     const updated = await updateCase(editingId, changes);
     if (flash && editOrigin === 'flashcard') {
         const i = flash.cases.findIndex(c => c.id === editingId);
         if (i >= 0) {
             flash.cases[i] = { ...flash.cases[i], ...updated };
+            if (i === flash.index && flash.revealed) $('flashcard-name').textContent = updated.name;
             if (i === flash.index) {
                 $('flashcard-case').innerHTML = caseSVG(flash.cases[i], 0, 260);
                 if (flash.revealed) renderFlashcardAlg(flash.cases[i]);
@@ -671,7 +682,33 @@ async function saveEdit(force = false) {
     if (editOrigin === 'stats') renderStatsTab(currentStatsTab);
 }
 
+function renameInSelection(set, oldId, newId) {
+    const key = `selection:${set}`;
+    const sel = JSON.parse(localStorage.getItem(key) || 'null');
+    if (sel) localStorage.setItem(key, JSON.stringify(sel.map(id => (id === oldId ? newId : id))));
+}
+
+async function deleteEditedCase() {
+    const c = editCase;
+    const n = (c.results || []).length;
+    const extra = c.derived ? '\n\nTo przypadek wygenerowany automatycznie — wróci przy następnym imporcie.' : '';
+    if (!confirm(`Usunąć „${c.name}” (${setLabel(c.set)})${n ? ` razem z wynikami (${n})` : ''}?${extra}`)) return;
+    await deleteCase(c.id);
+    const origin = editOrigin;
+    closeEditModal();
+    if (flash && origin === 'flashcard') {
+        const i = flash.cases.findIndex(x => x.id === c.id);
+        if (i >= 0) flash.cases.splice(i, 1);
+        if (!flash.cases.length) { exitFlashcard(true); return; }
+        if (flash.index >= flash.cases.length) flash.index = flash.cases.length - 1;
+        showFlashcard();
+    } else if (origin === 'stats') {
+        renderStatsTab(currentStatsTab);
+    }
+}
+
 function initEditModal() {
+    $('edit-modal-delete').addEventListener('click', deleteEditedCase);
     $('edit-modal-save').addEventListener('click', () => saveEdit(false));
     $('edit-modal-force').addEventListener('click', () => saveEdit(true));
     $('edit-modal-cancel').addEventListener('click', () => closeEditModal());
@@ -778,14 +815,22 @@ function initImportHandlers() {
         const status = $('import-status');
         status.innerHTML = 'Importuję…';
         try {
-            const res = await importFile(file);
+            const res = await importFile(file, async stale => {
+                const list = stale.map(c => {
+                    const n = (c.results || []).length;
+                    return `• ${setLabel(c.set)} ${c.name}${n ? ` (wyniki: ${n})` : ''}`;
+                }).join('\n');
+                return confirm(`Tych przypadków nie ma już w pliku:\n\n${list}\n\nUsunąć je razem z wynikami?`);
+            });
             svgCache.clear();
             const counts = Object.entries(res.counts).map(([s, n]) => `<li>${setLabel(s)}: ${n}</li>`).join('');
             const warns = res.warnings.length
                 ? `<details class="import-warnings"><summary>Uwagi (${res.warnings.length})</summary><ul>${res.warnings.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul></details>`
                 : '';
             status.innerHTML = `<p class="import-ok">Zaimportowano</p><ul class="import-counts">${counts}</ul>
-                ${res.toVerify ? `<p>⚠ Do weryfikacji: ${res.toVerify}</p>` : ''}${warns}`;
+                ${res.toVerify ? `<p>⚠ Do weryfikacji: ${res.toVerify}</p>` : ''}
+                ${res.removed.length ? `<p>Usunięte: ${res.removed.map(c => `${setLabel(c.set)} ${escapeHtml(c.name)}`).join(', ')}</p>` : ''}
+                ${res.kept ? `<p>Pozostawione (brak w pliku): ${res.kept}</p>` : ''}${warns}`;
             refreshMenu();
         } catch (err) {
             status.innerHTML = `<p class="import-error">Błąd: ${escapeHtml(err.message)}</p>`;

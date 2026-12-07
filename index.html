@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=4" />
+    <link rel="stylesheet" href="css/style.css?v=5" />
   </head>
   <body>
     <div id="app">
@@ -42,7 +42,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v1.8 | 2026-12-07</div>
+          <div>v1.9 | 2026-12-07</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -247,7 +247,7 @@
         <div class="edit-case-row">
           <div id="edit-modal-image" class="edit-case-image"></div>
           <div class="edit-case-info">
-            <div id="edit-modal-name" class="edit-case-name"></div>
+            <input type="text" id="edit-modal-name" class="edit-case-name" aria-label="Nazwa przypadku" autocomplete="off" />
             <div id="edit-modal-group" class="edit-case-group"></div>
           </div>
         </div>
@@ -267,6 +267,7 @@
           <button id="edit-modal-force" class="btn btn-warning hidden">Zapisz mimo to</button>
           <button id="edit-modal-cancel" class="btn btn-secondary">Anuluj</button>
         </div>
+        <button id="edit-modal-delete" class="btn-delete-case">Usuń przypadek</button>
       </div>
     </div>
 
@@ -284,7 +285,9 @@
             <pre>nazwa | grupa | alg | alt1 | alt2 | setup | uwagi</pre>
             <p>Wymagane są <code>nazwa</code> i <code>alg</code>. Obrazek przypadku powstaje z alga. Alternatywy i setup są
               sprawdzane — jeśli nie pasują do przypadku, import to zgłosi.</p>
-            <p>Ponowny import zachowuje wyniki treningów oraz uwagi poprawione w aplikacji (✎).</p>
+            <p>Ponowny import zachowuje wyniki treningów oraz uwagi i nazwy poprawione w aplikacji (✎).
+              Przypadki, których nie ma już w arkuszu, import usuwa po potwierdzeniu (dotyczy tylko zestawów obecnych w pliku).</p>
+            <p>W edycji (✎) możesz zmienić nazwę przypadku (wyniki zostają) albo go usunąć.</p>
           </section>
           <section>
             <h4>Tylne sloty</h4>
@@ -320,11 +323,11 @@
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="js/cube.js?v=4"></script>
-    <script src="js/db.js?v=2"></script>
+    <script src="js/db.js?v=3"></script>
     <script src="js/stats.js?v=1"></script>
-    <script src="js/import.js?v=3"></script>
+    <script src="js/import.js?v=4"></script>
     <script src="js/game.js?v=1"></script>
-    <script src="js/app.js?v=4"></script>
+    <script src="js/app.js?v=5"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

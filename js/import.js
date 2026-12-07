@@ -140,7 +140,7 @@ function mirrorCase(rec, targetSet) {
     };
 }
 
-async function importWorkbook(workbook) {
+async function importWorkbook(workbook, confirmDelete = async () => true) {
     const warnings = [];
     const bySet = {};
     for (const sheetName of workbook.SheetNames) {
@@ -209,19 +209,43 @@ async function importWorkbook(workbook) {
         bySet[back] = merged;
     }
 
-    const all = Object.values(bySet).flat();
+    // Dopasowanie do istniejących: przypadek przemianowany w aplikacji jest rozpoznawany po nazwie z arkusza
+    const existing = await getAllCases();
+    const byImportName = new Map(existing.map(c => [`${c.set}|${c.importName || c.name}`, c]));
+    const all = Object.values(bySet).flat().map(rec => {
+        const prev = byImportName.get(`${rec.set}|${rec.name}`);
+        const out = { ...rec, importName: rec.name };
+        if (prev && prev.id !== rec.id) {
+            out.id = prev.id;
+            out.name = prev.name;
+        }
+        return out;
+    });
+
+    // Synchronizacja: w zestawach obecnych w pliku usuwamy przypadki, których plik już nie ma
+    const newIds = new Set(all.map(c => c.id));
+    const importedSets = new Set(Object.keys(bySet));
+    const stale = existing.filter(c => importedSets.has(c.set) && !newIds.has(c.id));
+    let removed = [];
+    if (stale.length && await confirmDelete(stale)) {
+        await deleteCases(stale.map(c => c.id));
+        removed = stale;
+    }
+
     await saveImportedCases(all);
     return {
         counts: Object.fromEntries(sortSets(Object.keys(bySet)).map(s => [s, bySet[s].length])),
         warnings,
         toVerify: all.filter(c => c.verify).length,
+        removed,
+        kept: stale.length - removed.length,
     };
 }
 
-async function importFile(file) {
+async function importFile(file, confirmDelete) {
     const data = await file.arrayBuffer();
     const workbook = XLSX.read(data, { type: 'array' });
-    return importWorkbook(workbook);
+    return importWorkbook(workbook, confirmDelete);
 }
 
 // Eksport: te same kolumny co import + statystyki (import je ignoruje)
