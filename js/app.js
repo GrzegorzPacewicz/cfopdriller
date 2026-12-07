@@ -52,6 +52,11 @@ function initHistoryNavigation() {
     history.replaceState({ screen: 'menu-screen' }, '', '');
     window.addEventListener('popstate', (e) => {
         if ($('edit-modal').classList.contains('active')) { closeEditModal(true); return; }
+        if ($('scrambler-screen').classList.contains('active') && Scr.busy()) {
+            Scr.cancel();
+            history.pushState({ screen: 'scrambler-screen' }, '', '');
+            return;
+        }
         if (closingModal) { closingModal = false; return; }
         if ($('help-modal').classList.contains('active')) { $('help-modal').classList.remove('active'); return; }
         if ($('pause-overlay').classList.contains('active')) {
@@ -885,6 +890,7 @@ async function init() {
     initEditModal();
     initStatsHandlers();
     initImportHandlers();
+    Scr.init();
     refreshMenu();
 }
 

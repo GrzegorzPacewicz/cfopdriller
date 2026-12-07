@@ -21,6 +21,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L, OLL, PLL) na Rubika 3x3 — z 
 - Wybór przypadków: tryby (Słabe, Utrzymanie, Nowe), kategorie, grupy z arkusza, ręczny wybór
 - Statystyki per zestaw: ao5, ao12, najlepszy, kategorie, trendy, ostatnie 7 dni
 - Edycja algów w aplikacji z kontrolą, czy alg rozwiązuje pokazany przypadek
+- Scrambler F2L: losowe stany z ułożonym krzyżem / slotami (min2phase), siatka po scramblu, timer, inspekcja, statystyki
 - Działa offline (PWA)
 
 ## Import
@@ -50,9 +51,16 @@ Kolumny (pierwszy wiersz to nagłówek, kolejność dowolna):
 - Wiersze z „DO WERYFIKACJI” lub „POPRAWIONO” w uwagach trafiają do filtra „Do weryfikacji”.
 - Ponowny import zachowuje wyniki, ręczne poprawki algów, uwag i nazw. Przypadki, których nie ma już w arkuszu, usuwa po potwierdzeniu (tylko w zestawach obecnych w pliku).
 
+## Licencje
+
+Solver scrambli: [min2phase.js](https://github.com/cs0x7f/min2phase.js) © Chen Shuang (cs0x7f), licencja MIT.
+
 Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
 
 ## Changelog
+
+### v2.0 (2026-12-07)
+- Scrambler F2L: losowe stany jak w csTimerze (solver min2phase) — Cross solved, 2 ostatnie sloty + LL, ostatni slot + LL; siatka kostki po scramblu, timer przytrzymaj-i-puść, opcjonalna inspekcja 15 s, ao5/ao12, usuwanie czasów
 
 ### v1.9 (2026-12-07)
 - Import synchronizuje zestawy z pliku: przypadki usunięte z arkusza są usuwane (po potwierdzeniu)

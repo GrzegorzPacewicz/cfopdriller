@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=5" />
+    <link rel="stylesheet" href="css/style.css?v=6" />
   </head>
   <body>
     <div id="app">
@@ -33,6 +33,7 @@
           <button id="btn-f2l" class="btn btn-primary">F2L</button>
           <button id="btn-oll" class="btn btn-primary">OLL</button>
           <button id="btn-pll" class="btn btn-primary">PLL</button>
+          <button id="btn-scrambler" class="btn btn-primary">Scrambler F2L</button>
         </div>
         <p id="menu-empty" class="menu-empty hidden">Zacznij od importu algorytmów z pliku Excel.</p>
         <div class="menu-buttons secondary">
@@ -42,7 +43,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v1.9 | 2026-12-07</div>
+          <div>v2.0 | 2026-12-07</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -52,6 +53,36 @@
               </svg>
             </a>
           </div>
+        </div>
+      </div>
+
+      <!-- Scrambler F2L -->
+      <div id="scrambler-screen" class="screen">
+        <div class="scr-top">
+          <button id="btn-scr-back" class="btn btn-small btn-secondary">← Menu</button>
+          <div class="segmented scr-variant" id="scr-variant">
+            <button type="button" data-variant="cross">Cross</button>
+            <button type="button" data-variant="l2s">2 sloty</button>
+            <button type="button" data-variant="ls">1 slot</button>
+          </div>
+        </div>
+        <div class="scr-body">
+          <div id="scr-scramble" class="scr-scramble"></div>
+          <div class="scr-sub">
+            <span class="scr-holding-hint">Żółty na górze, zielony z przodu</span>
+            <button id="btn-scr-next" class="scr-link">Nowy scramble</button>
+          </div>
+          <div id="scr-net" class="scr-net"></div>
+          <div id="scr-hint" class="scr-hint"></div>
+        </div>
+        <div id="scr-tap" class="scr-tap">
+          <div id="scr-timer" class="scr-timer">0.00</div>
+          <div class="scr-tap-hint">przytrzymaj i puść · dotknij, żeby zatrzymać</div>
+        </div>
+        <div class="scr-bottom">
+          <div id="scr-stats" class="scr-stats"></div>
+          <div id="scr-times" class="scr-times"></div>
+          <button id="scr-inspection" class="scr-link scr-inspection"></button>
         </div>
       </div>
 
@@ -311,6 +342,14 @@
             <p><strong>Nauka</strong> — obrazek, po dotknięciu alg, alternatywy i setup.</p>
           </section>
           <section>
+            <h4>Scrambler F2L</h4>
+            <p>Losowe stany jak w csTimerze (solver min2phase): <strong>Cross</strong> — ułożony krzyż, reszta losowa;
+              <strong>2 sloty</strong> / <strong>1 slot</strong> — dodatkowo 2 lub 3 losowo wybrane pary ułożone, do ułożenia ostatnie sloty i ostatnia warstwa.</p>
+            <p>Trzymaj kostkę żółtym do góry i zielonym do przodu (biały krzyż na dole). Siatka pod scramblem pokazuje, jak kostka ma wyglądać.</p>
+            <p>Start: przytrzymaj (czas zielony) i puść; stop: dotknięcie. Z inspekcją: dotknięcie startuje 15 s inspekcji (po 15 s pokazuje +2, po 17 s DNF — tylko informacyjnie).
+              Czas poniżej scramble'a możesz usunąć ×.</p>
+          </section>
+          <section>
             <h4>Tryby</h4>
             <p><strong>Słabe</strong> — wolne, niestabilne, regres, trudne. <strong>Utrzymanie</strong> — szybkie i średnie.
               <strong>Nowe</strong> — mniej niż 5 wykonań. <strong>Rzadkie</strong> — brak ao12 albo ponad 14 dni od treningu.</p>
@@ -323,11 +362,14 @@
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="js/cube.js?v=4"></script>
-    <script src="js/db.js?v=3"></script>
+    <script src="js/db.js?v=4"></script>
     <script src="js/stats.js?v=1"></script>
     <script src="js/import.js?v=4"></script>
     <script src="js/game.js?v=1"></script>
-    <script src="js/app.js?v=5"></script>
+    <script src="js/lib/min2phase.js?v=1"></script>
+    <script src="js/scrambler.js?v=1"></script>
+    <script src="js/app.js?v=6"></script>
+    <script src="js/scrambler-ui.js?v=1"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

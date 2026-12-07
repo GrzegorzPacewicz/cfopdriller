@@ -2273,3 +2273,168 @@ h3 {
     cursor: pointer;
     padding: 0.5rem;
 }
+
+/* ===== Scrambler F2L ===== */
+#scrambler-screen {
+    display: none;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-bottom: 1rem;
+}
+
+#scrambler-screen.active { display: flex; }
+
+.scr-top {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.scr-variant { flex: 1; }
+
+.scr-scramble {
+    font-family: monospace;
+    font-size: 1.35rem;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--text-heading);
+    margin-top: 0.5rem;
+    word-spacing: 0.15em;
+}
+
+.scr-sub {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.scr-net {
+    width: min(100%, 360px);
+    margin: 0.25rem auto 0;
+}
+
+.scr-net .net-svg { width: 100%; height: auto; display: block; }
+
+.scr-hint {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.scr-tap {
+    background: var(--bg-card);
+    border-radius: 1rem;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    cursor: pointer;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.scr-timer {
+    font-size: 3.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-heading);
+}
+
+.scr-timer.holding { color: var(--cat-regres-text); }
+.scr-timer.ready { color: var(--success); }
+.scr-timer.inspect { color: var(--warning); }
+.scr-timer.inspect.over { color: var(--cat-regres-text); }
+
+.scr-tap-hint {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.scr-stats {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.25rem;
+    text-align: center;
+}
+
+.scr-stats span {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+}
+
+.scr-stats strong {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-heading);
+}
+
+.scr-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.5rem;
+    max-height: 7.5rem;
+    overflow-y: auto;
+}
+
+.scr-time {
+    background: var(--bg-card);
+    border-radius: 999px;
+    padding: 0.2rem 0.3rem 0.2rem 0.6rem;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.scr-time.best { outline: 1px solid var(--success); }
+
+.scr-del {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 0 0.3rem;
+}
+
+.scr-inspection {
+    margin-top: 0.5rem;
+    align-self: center;
+}
+
+/* Tryb skupienia: w trakcie inspekcji i pomiaru widać tylko timer */
+#scrambler-screen.focus .scr-top,
+#scrambler-screen.focus .scr-body,
+#scrambler-screen.focus .scr-bottom,
+#scrambler-screen.focus .scr-tap-hint { visibility: hidden; }
+
+#scrambler-screen.focus .scr-tap {
+    position: fixed;
+    inset: 0;
+    border-radius: 0;
+    z-index: 50;
+    background: var(--bg-primary);
+}
+
+#scrambler-screen.focus .scr-timer { font-size: 5rem; }
+
+.scr-link {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 0.85rem;
+    padding: 0.4rem 0.25rem;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.scr-link.active { color: var(--success); }

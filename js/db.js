@@ -1,6 +1,6 @@
 // IndexedDB: jeden store 'cases' — każdy przypadek to {id, set, name, group, caseAlg, alg, alts, setup, notes, results, ...}
 const DB_NAME = 'cfopdriller';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let db = null;
 
@@ -14,6 +14,10 @@ function initDB() {
             if (!database.objectStoreNames.contains('cases')) {
                 const store = database.createObjectStore('cases', { keyPath: 'id' });
                 store.createIndex('set', 'set', { unique: false });
+            }
+            if (!database.objectStoreNames.contains('solves')) {
+                const solves = database.createObjectStore('solves', { keyPath: 'id', autoIncrement: true });
+                solves.createIndex('variant', 'variant', { unique: false });
             }
         };
     });
@@ -142,6 +146,20 @@ async function renameCase(id, newName) {
         tx.onerror = () => reject(tx.error);
     });
     return renamed;
+}
+
+// ---------- Scrambler: ułożenia ----------
+function addSolve(solve) {
+    return reqPromise(db.transaction('solves', 'readwrite').objectStore('solves').add(solve));
+}
+
+async function getSolves(variant) {
+    const list = await reqPromise(db.transaction('solves', 'readonly').objectStore('solves').index('variant').getAll(variant));
+    return list.sort((a, b) => a.date - b.date);
+}
+
+function deleteSolve(id) {
+    return reqPromise(db.transaction('solves', 'readwrite').objectStore('solves').delete(id));
 }
 
 function clearAllData() {
