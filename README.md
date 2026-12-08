@@ -59,6 +59,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v2.8 (2026-12-08)
+- Scrambler: kary +2 i DNF (pasek OK / +2 / DNF po ułożeniu, menu wiersza na liście czasów); średnie według WCA, skuteczność; menu sesji chowa się po dotknięciu w dowolnym miejscu
+
 ### v2.7 (2026-12-08)
 - Scrambler: rozmiary zgodne z wytycznymi dotykowymi — przyciski, wybór sesji i wiersze listy czasów min. 44×44 px, pola 16 px
 

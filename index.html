@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=13" />
+    <link rel="stylesheet" href="css/style.css?v=14" />
   </head>
   <body>
     <div id="app">
@@ -43,7 +43,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v2.7 | 2026-12-08</div>
+          <div>v2.8 | 2026-12-08</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -84,6 +84,11 @@
           <div id="scr-timer" class="scr-timer">0.00</div>
           <div id="scr-delta" class="scr-delta"></div>
           <div id="scr-aos" class="scr-aos"></div>
+        </div>
+        <div id="scr-penalty" class="scr-penalty hidden" role="group" aria-label="Kara dla ostatniego ułożenia">
+          <button type="button" data-pen="0">OK</button>
+          <button type="button" data-pen="2">+2</button>
+          <button type="button" data-pen="dnf">DNF</button>
         </div>
         <div class="scr-bottom" id="scr-bottom">
           <div id="scr-net" class="scr-net hidden"></div>
@@ -326,6 +331,23 @@
       </div>
     </div>
 
+    <!-- Ułożenie z listy: kara / usuń -->
+    <div id="scr-row-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="scr-row-title">
+      <div class="modal-content scr-row-sheet">
+        <h3 id="scr-row-title"></h3>
+        <p id="scr-row-scramble" class="scr-row-scramble"></p>
+        <div class="scr-row-pen" role="group" aria-label="Kara">
+          <button type="button" class="btn btn-secondary" data-pen="0">OK</button>
+          <button type="button" class="btn btn-secondary" data-pen="2">+2</button>
+          <button type="button" class="btn btn-secondary" data-pen="dnf">DNF</button>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger" data-delete>Usuń czas</button>
+          <button type="button" class="btn btn-secondary" data-close>Anuluj</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Scalanie sesji scramblera -->
     <div id="merge-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="merge-title">
       <div class="modal-content">
@@ -409,7 +431,7 @@
     <script src="js/lib/min2phase.js?v=1"></script>
     <script src="js/scrambler.js?v=1"></script>
     <script src="js/app.js?v=7"></script>
-    <script src="js/scrambler-ui.js?v=7"></script>
+    <script src="js/scrambler-ui.js?v=8"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

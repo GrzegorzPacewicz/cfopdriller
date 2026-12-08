@@ -12,7 +12,9 @@ const Scr = (() => {
     let holdTimeout = null;
     let holdReady = false;
     let lastTouchAt = 0;
-    let sessionId = null;        // bieżąca sesja wariantu
+    let sessionId = null;
+    let lastSolveId = null;      // ostatnie ułożenie (pasek OK / +2 / DNF)
+    let rowSolveId = null;       // ułożenie wybrane z listy        // bieżąca sesja wariantu
 
     const el = id => document.getElementById(id);
     const variant = () => localStorage.getItem('scrVariant') || 'cross';
@@ -124,13 +126,15 @@ const Scr = (() => {
         setTimerText(time.toFixed(2), 'done');
         if (time >= 0.2) {
             if (dayKey((await getSession(sessionId))?.lastUsed || 0) !== dayKey(Date.now())) await resolveSession(current.variant);
-            const prev = (await sessionSolves()).map(x => x.time).pop();
-            await addSolve({ variant: current.variant, time, scramble: current.scramble, date: Date.now(), sessionId });
+            const prevSolve = (await sessionSolves()).pop();
+            const prev = prevSolve ? effTime(prevSolve) : undefined;
+            lastSolveId = await addSolve({ variant: current.variant, time, scramble: current.scramble, date: Date.now(), sessionId });
             const sess = await getSession(sessionId);
             if (sess) await putSession({ ...sess, lastUsed: Date.now() });
             saveDailyStats([time]);
             renderStats();
-            const d = prev === undefined ? null : time - prev;
+            const d = prev === undefined || prev === Infinity ? null : time - prev;
+            showPenaltyBar();
             el('scr-delta').textContent = d === null ? '' : `(${d > 0 ? '+' : ''}${d.toFixed(2)})`;
             el('scr-delta').className = `scr-delta ${d === null ? '' : d <= 0 ? 'faster' : 'slower'}`;
         }
@@ -155,12 +159,14 @@ const Scr = (() => {
     }
 
     function press() {
+        el('scr-session-menu').classList.add('hidden');
         if (!current) return;
         if (state === 'timing') { stopTiming(); return; }
         if (state !== 'idle' && state !== 'inspecting') return;
         if (state === 'idle' && inspectionOn()) { holdFrom = 'start-inspection'; state = 'holding'; return; }
         holdFrom = state;
         state = 'holding';
+        if (holdFrom === 'idle') hidePenaltyBar();
         if (holdFrom === 'idle') setTimerText('0.00');
         el('scr-timer').classList.add('holding');
         holdTimeout = setTimeout(() => {
@@ -242,6 +248,8 @@ const Scr = (() => {
             `<option value="${s.id}" ${s.id === sessionId ? 'selected' : ''}>${escapeHtml(s.name)} (${count(s.id)})</option>`).join('');
     }
 
+    const sessionVariantKey = () => variant();
+
     async function sessionSolves() {
         return (await getSolves(variant())).filter(s => s.sessionId === sessionId);
     }
@@ -301,45 +309,80 @@ const Scr = (() => {
         renderStats();
     }
 
-    // ---------- Statystyki ----------
-    const fmtT = v => (v === null || v === undefined || isNaN(v) ? '-' : v.toFixed(2));
+    // ---------- Kary (+2 / DNF) ----------
+    function showPenaltyBar(pen = 0) {
+        el('scr-penalty').classList.remove('hidden');
+        el('scr-penalty').querySelectorAll('[data-pen]').forEach(b => b.classList.toggle('active', String(pen) === b.dataset.pen));
+    }
 
-    // Średnia krocząca kończąca się na indeksie i (mo = bez odrzucania, ao = bez najlepszego i najgorszego)
+    function hidePenaltyBar() {
+        el('scr-penalty').classList.add('hidden');
+    }
+
+    async function setPenalty(id, pen) {
+        const x = (await getSolves(sessionVariantKey())).find(z => z.id === id);
+        if (!x) return;
+        await putSolve({ ...x, penalty: pen === '0' ? 0 : pen === '2' ? 2 : 'dnf' });
+        await renderStats();
+    }
+
+    async function openRowMenu(id) {
+        const x = (await getSolves(sessionVariantKey())).find(z => z.id === id);
+        if (!x) return;
+        rowSolveId = id;
+        el('scr-row-title').textContent = fmtSolve(x);
+        el('scr-row-scramble').textContent = x.scramble;
+        el('scr-row-modal').querySelectorAll('[data-pen]').forEach(b =>
+            b.classList.toggle('active', String(x.penalty || 0) === b.dataset.pen));
+        el('scr-row-modal').classList.add('active');
+    }
+
+    function closeRowMenu() {
+        el('scr-row-modal').classList.remove('active');
+        rowSolveId = null;
+    }
+
+    // ---------- Statystyki ----------
+    // Kary: penalty 2 (+2) lub 'dnf'; DNF liczony jako Infinity (zasady WCA dla średnich)
+    const effTime = x => (x.penalty === 'dnf' ? Infinity : x.time + (x.penalty === 2 ? 2 : 0));
+    const fmtT = v => (v === Infinity ? 'DNF' : v === null || v === undefined || isNaN(v) ? '-' : v.toFixed(2));
+    const fmtSolve = x => (x.penalty === 'dnf' ? `DNF (${x.time.toFixed(2)})` : x.penalty === 2 ? `${(x.time + 2).toFixed(2)}+` : x.time.toFixed(2));
+    const meanOk = a => { const v = a.filter(Number.isFinite); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : NaN; };
     function avgAt(times, i, n, trim) {
         if (i + 1 < n) return NaN;
         const w = times.slice(i + 1 - n, i + 1);
-        if (!trim) return mean(w);
-        return mean(w.sort((x, y) => x - y).slice(1, -1));
+        if (!trim) return w.includes(Infinity) ? Infinity : w.reduce((p, q) => p + q, 0) / n;
+        const mid = w.slice().sort((p, q) => p - q).slice(1, -1);
+        return mid.includes(Infinity) ? Infinity : mid.reduce((p, q) => p + q, 0) / mid.length;
     }
-
-    function rolling(times, n, trim) {
-        return times.map((_, i) => avgAt(times, i, n, trim));
-    }
-
-    function bestOf(arr) {
-        const v = arr.filter(x => !isNaN(x));
-        return v.length ? Math.min(...v) : NaN;
-    }
+    const rolling = (times, n, trim) => times.map((_, i) => avgAt(times, i, n, trim));
+    const bestOf = arr => { const v = arr.filter(Number.isFinite); return v.length ? Math.min(...v) : NaN; };
+    const successRate = arr => {
+        if (!arr.length) return '-';
+        const ok = arr.filter(Number.isFinite).length;
+        return `${ok}/${arr.length} (${Math.round(100 * ok / arr.length)}%)`;
+    };
 
     async function renderStats() {
         const solves = await sessionSolves();
-        const times = solves.map(s => s.time);
+        const times = solves.map(effTime);
         const last = times.length - 1;
         const rows = [['czas', 1, false], ['mo3', 3, false], ['ao5', 5, true], ['ao12', 12, true]];
         const series = {};
         rows.forEach(([name, n, trim]) => { series[name] = n === 1 ? times : rolling(times, n, trim); });
-
         el('scr-aos').innerHTML = `ao5: ${fmtT(series.ao5[last])} &nbsp;·&nbsp; ao12: ${fmtT(series.ao12[last])}`;
         el('scr-stats').innerHTML = `<thead><tr><th></th><th>obecny</th><th>najlepszy</th></tr></thead><tbody>` +
             rows.map(([name]) => `<tr><th>${name}</th><td>${fmtT(series[name][last])}</td><td>${fmtT(bestOf(series[name]))}</td></tr>`).join('') +
             '</tbody>';
-        el('scr-summary').innerHTML = `Ułożenia: <strong>${times.length}</strong> · śr. <strong>${fmtT(mean(times))}</strong>`;
-        renderSessionSelect();
+        const dnfs = times.filter(t => t === Infinity).length;
+        el('scr-summary').innerHTML = `Ułożenia: <strong>${times.length}</strong> · śr. <strong>${fmtT(meanOk(times))}</strong>` +
+            (dnfs ? ` · <span title="skuteczność">✓ ${successRate(times)}</span>` : '');
         const best = bestOf(times);
-        el('scr-times').innerHTML = solves.map((s, i) => ({ s, i })).reverse().map(({ s, i }) => `
-            <tr class="scr-row ${s.time === best ? 'best' : ''}" data-id="${s.id}" data-time="${s.time.toFixed(2)}" title="${escapeAttr(s.scramble)}">
-                <td>${i + 1}</td><td>${s.time.toFixed(2)}</td><td>${fmtT(series.ao5[i])}</td><td>${fmtT(series.ao12[i])}</td>
+        el('scr-times').innerHTML = solves.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => `
+            <tr class="scr-row ${times[i] === best ? 'best' : ''} ${x.penalty === 'dnf' ? 'dnf' : ''}" data-id="${x.id}">
+                <td>${i + 1}</td><td>${fmtSolve(x)}</td><td>${fmtT(series.ao5[i])}</td><td>${fmtT(series.ao12[i])}</td>
             </tr>`).join('');
+        renderSessionSelect();
         return times;
     }
 
@@ -390,13 +433,38 @@ const Scr = (() => {
             renderControls();
         });
         el('btn-scr-prev').addEventListener('click', () => { if (!busy()) prevScramble(); });
-        el('scr-times').addEventListener('click', async e => {
+        el('scr-times').addEventListener('click', e => {
             const row = e.target.closest('.scr-row');
             if (!row || busy()) return;
-            if (!confirm(`Usunąć czas ${row.dataset.time}?\n\nScramble: ${row.title}`)) return;
-            await deleteSolve(Number(row.dataset.id));
-            renderStats();
+            openRowMenu(Number(row.dataset.id));
         });
+        el('scr-penalty').addEventListener('click', async e => {
+            const b = e.target.closest('[data-pen]');
+            if (!b || !lastSolveId || busy()) return;
+            await setPenalty(lastSolveId, b.dataset.pen);
+            showPenaltyBar(b.dataset.pen);
+            if (b.dataset.pen === 'dnf') el('scr-delta').textContent = '';
+        });
+        el('scr-row-modal').addEventListener('click', async e => {
+            if (e.target.id === 'scr-row-modal' || e.target.closest('[data-close]')) { closeRowMenu(); return; }
+            const pen = e.target.closest('[data-pen]');
+            if (pen && rowSolveId) {
+                await setPenalty(rowSolveId, pen.dataset.pen);
+                if (rowSolveId === lastSolveId) showPenaltyBar(pen.dataset.pen);
+                closeRowMenu();
+                return;
+            }
+            if (e.target.closest('[data-delete]') && rowSolveId) {
+                if (!confirm('Usunąć ten czas?')) return;
+                await deleteSolve(rowSolveId);
+                if (rowSolveId === lastSolveId) hidePenaltyBar();
+                closeRowMenu();
+                renderStats();
+            }
+        });
+        document.addEventListener('touchstart', e => {
+            if (!e.target.closest('#scr-session-menu') && !e.target.closest('#btn-scr-session')) el('scr-session-menu').classList.add('hidden');
+        }, { passive: true });
 
         const tap = el('scr-tap');
         tap.addEventListener('touchstart', e => { e.preventDefault(); lastTouchAt = Date.now(); press(); }, { passive: false });
@@ -423,23 +491,24 @@ const Scr = (() => {
             const solves = await getSolves(v);
             if (!solves.length) continue;
             const sessions = await getSessions(v);
-            const times = solves.map(s => s.time);
+            const times = solves.map(effTime);
             const line = (name, val) => `<div class="stat-row"><span class="stat-label">${name}</span><span class="stat-value">${val}</span></div>`;
             const rows = sessions.slice().reverse().map(sess => {
-                const t = solves.filter(s => s.sessionId === sess.id).map(s => s.time);
+                const t = solves.filter(s => s.sessionId === sess.id).map(effTime);
                 if (!t.length) return '';
-                return `<tr><td class="case-name">${escapeHtml(sess.name)}</td><td>${t.length}</td><td>${fmtT(mean(t))}</td>
-                    <td>${fmtT(Math.min(...t))}</td><td>${fmtT(bestOf(rolling(t, 5, true)))}</td><td>${fmtT(bestOf(rolling(t, 12, true)))}</td></tr>`;
+                return `<tr><td class="case-name">${escapeHtml(sess.name)}</td><td>${t.length}</td><td>${fmtT(meanOk(t))}</td>
+                    <td>${fmtT(bestOf(t))}</td><td>${successRate(t)}</td><td>${fmtT(bestOf(rolling(t, 5, true)))}</td><td>${fmtT(bestOf(rolling(t, 12, true)))}</td></tr>`;
             }).join('');
             html += `<div class="stats-section"><h3>${labels[v].label}</h3>
                 ${line('Ułożenia', times.length)}
-                ${line('Średnia', fmtT(mean(times)) + 's')}
-                ${line('Najlepszy', fmtT(Math.min(...times)) + 's')}
+                ${line('Skuteczność', successRate(times))}
+                ${line('Średnia (udane)', fmtT(meanOk(times)) + 's')}
+                ${line('Najlepszy', fmtT(bestOf(times)) + 's')}
                 ${line('Najlepsze mo3', fmtT(bestOf(rolling(times, 3, false))))}
                 ${line('Najlepsze ao5', fmtT(bestOf(rolling(times, 5, true))))}
                 ${line('Najlepsze ao12', fmtT(bestOf(rolling(times, 12, true))))}
                 <div class="cases-table-wrapper"><table class="cases-table">
-                    <thead><tr><th>Sesja</th><th>Wyk.</th><th>Śr.</th><th>Best</th><th>ao5</th><th>ao12</th></tr></thead>
+                    <thead><tr><th>Sesja</th><th>Wyk.</th><th>Śr.</th><th>Best</th><th>Skut.</th><th>ao5</th><th>ao12</th></tr></thead>
                     <tbody>${rows}</tbody></table></div></div>`;
         }
         return html || '<p class="text-muted">Brak ułożeń w scramblerze.</p>';

@@ -25,6 +25,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - Trzymanie: żółty U, zielony F (biały krzyż na dole) — inne niż w drillerze (pomarańczowy F)
 - Historia scramble’i w sesji (max 50): „← Poprzedni” / „Następny →” nad scramblem; następny po końcu historii generuje nowy
 - Sesje: osobne per wariant; `resolveSession` — jeśli bieżąca sesja nie była używana dziś, przełącza na dzisiejszą sesję auto (tworzy ją); stare ułożenia bez `sessionId` migrowane do sesji dziennych; scalanie = ułożenia do najstarszej sesji, reszta usunięta
+- Kary: `solve.penalty` = 0 | 2 | 'dnf'; `effTime` (DNF = Infinity), ao5/ao12 bez najlepszego i najgorszego (1 DNF odpada, 2+ = DNF), mo3 z DNF = DNF, średnia i best tylko z udanych
 - UI scramblera: cele dotyku min. 44×44 px, pola formularzy 16 px
 - Warianty: `cross`, `l2s` (2 losowe sloty ułożone), `ls` (3 ułożone); stop: po F2L / po całej kostce (tylko podpowiedź)
 

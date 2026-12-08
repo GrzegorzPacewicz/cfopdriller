@@ -2560,3 +2560,32 @@ h3 {
 #scrambler-screen .scr-tap { min-height: 150px; }
 #scrambler-screen { overflow-y: auto; overflow-x: hidden; }
 #scrambler-screen .scr-sub { font-size: 0.9rem; }
+
+/* Kary +2 / DNF */
+.scr-penalty {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+}
+.scr-penalty button {
+    min-width: 64px;
+    min-height: 44px;
+    padding: 0 1rem;
+    font-size: 1rem;
+    font-weight: 600;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    cursor: pointer;
+}
+.scr-penalty button.active { border-color: var(--accent); color: var(--accent); }
+.scr-penalty button[data-pen="dnf"].active { border-color: var(--cat-regres-text); color: var(--cat-regres-text); }
+.scr-row.dnf td:nth-child(2) { color: var(--cat-regres-text); }
+.scr-row-sheet h3 { font-variant-numeric: tabular-nums; }
+.scr-row-scramble { font-family: monospace; font-size: 0.95rem; color: var(--text-secondary); margin: 0.25rem 0 1rem; line-height: 1.4; }
+.scr-row-pen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.scr-row-pen .btn { min-height: 48px; font-size: 1rem; }
+.scr-row-pen .btn.active { outline: 2px solid var(--accent); }
+.scr-row-sheet .modal-actions .btn { min-height: 48px; }
+#scrambler-screen.focus .scr-penalty { visibility: hidden; }
