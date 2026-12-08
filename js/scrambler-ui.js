@@ -22,6 +22,7 @@ const Scr = (() => {
     const lenKind = () => (Scrambler.VARIANTS[variant()].hint === 'xcross' ? 'xcross' : 'cross');
     const want = () => (mode() === 'cross' ? Number(localStorage.getItem(`scrLen:${lenKind()}`) || 0) : 0);
     const solBefore = () => localStorage.getItem('scrSolWhen') !== 'after';
+    const shortOn = () => mode() === 'cross' && localStorage.getItem('scrShort') !== 'off';
     const inspectionOn = () => localStorage.getItem('scrInspection') === 'on';
     const netOn = () => localStorage.getItem('scrNet') === 'on';
 
@@ -40,7 +41,7 @@ const Scr = (() => {
 
     function prefetch() {
         setTimeout(() => {
-            try { next = Scrambler.generate(variant(), want()); } catch (e) { next = null; }
+            try { next = Scrambler.generate(variant(), want(), shortOn()); } catch (e) { next = null; }
         }, 50);
     }
 
@@ -48,7 +49,7 @@ const Scr = (() => {
     function newScramble() {
         if (pos < scrHistory.length - 1) { pos++; showCurrent(); return; }
         try {
-            current = next && next.variant === variant() && next.want === want() ? next : Scrambler.generate(variant(), want());
+            current = next && next.variant === variant() && next.want === want() && !!next.short === shortOn() ? next : Scrambler.generate(variant(), want(), shortOn());
         } catch (e) {
             el('scr-scramble').textContent = `Błąd: ${e.message}`;
             return;
@@ -71,7 +72,7 @@ const Scr = (() => {
         current = scrHistory[pos];
         el('scr-scramble').textContent = current.scramble;
         el('scr-solution').innerHTML = solBefore() ? solutionHTML(current) : '';
-        el('scr-hint').textContent = `Stop po ${Scrambler.VARIANTS[current.variant].stopAfter}`;
+        el('scr-hint').textContent = (current.short ? `Od ułożonego ${current.from === 'f2l' ? 'F2L' : 'krzyża'} · ` : '') + `stop po ${Scrambler.VARIANTS[current.variant].stopAfter}`;
         el('btn-scr-prev').disabled = pos <= 0;
         el('scr-net').innerHTML = Scrambler.netSVG(current.facelets, 300);
         setTimerText('0.00');
@@ -103,6 +104,8 @@ const Scr = (() => {
         el('scr-len-opts').innerHTML = [0, ...lens].map((n, i) =>
             `<button type="button" data-len="${n}" class="${n === want() ? 'active' : ''}">${n === 0 ? 'Losowa' : i === 1 ? `≤${n}` : n}</button>`).join('');
         el('scr-solwhen').classList.toggle('hidden', mode() !== 'cross');
+        el('scr-kind').classList.toggle('hidden', mode() !== 'cross');
+        document.querySelectorAll('#scr-kind-opts [data-short]').forEach(b => b.classList.toggle('active', (b.dataset.short === 'on') === shortOn()));
         el('scr-solwhen').textContent = `Rozw.: ${solBefore() ? 'przed' : 'po'}`;
         el('scr-solwhen').title = 'Optymalne rozwiązanie: przed ułożeniem albo po';
         document.querySelectorAll('#scr-variant [data-variant]').forEach(b =>
@@ -448,6 +451,13 @@ const Scr = (() => {
             const b = e.target.closest('[data-len]');
             if (!b || busy()) return;
             localStorage.setItem(`scrLen:${lenKind()}`, b.dataset.len);
+            renderControls();
+            restartScrambles();
+        });
+        el('scr-kind-opts').addEventListener('click', e => {
+            const b = e.target.closest('[data-short]');
+            if (!b || busy()) return;
+            localStorage.setItem('scrShort', b.dataset.short);
             renderControls();
             restartScrambles();
         });

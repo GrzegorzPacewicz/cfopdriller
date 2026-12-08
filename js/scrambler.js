@@ -246,6 +246,77 @@ const Scrambler = (() => {
         return f.join('');
     }
 
+    // ---------- Krótki scramble (od ułożonego krzyża lub F2L) ----------
+    // Siatka tylko ze znanych elementów (reszta szara)
+    function partialFacelets(L, edges, corners) {
+        const f = new Array(54).fill('X');
+        'URFDLB'.split('').forEach((c, i) => { f[i * 9 + 4] = c; });
+        for (const p of edges) {
+            const pos = L.e[p] >> 1, o = L.e[p] & 1;
+            for (let n = 0; n < 2; n++) f[EDGE_FACELET[pos][(n + o) % 2]] = EDGE_COLOR[p][n];
+        }
+        for (const p of corners) {
+            const pos = (L.c[p] / 3) | 0, o = L.c[p] % 3;
+            for (let n = 0; n < 3; n++) f[CORNER_FACELET[pos][(n + o) % 3]] = CORNER_COLOR[p][n];
+        }
+        return f.join('');
+    }
+
+    // Losowe ruchy (bez tej samej ściany pod rząd i bez „U D U”)
+    function randomMoves(n) {
+        const out = [];
+        let last = -1, prev = -1;
+        while (out.length < n) {
+            const m = rnd(18), f = (m / 3) | 0;
+            if (f === last || (f === prev && f % 3 === last % 3)) continue;
+            prev = last; last = f;
+            out.push(m);
+        }
+        return out;
+    }
+
+    // Krzyż / +1 para: start = ułożony krzyż; XCross / cały F2L: start = ułożone F2L
+    function generateShort(variant, want = 0) {
+        initSolver();
+        const v = VARIANTS[variant];
+        const fromF2L = variant === 'xc' || variant === 'cf';
+        const edges = fromF2L ? [4, 5, 6, 7, 8, 9, 10, 11] : [4, 5, 6, 7];
+        const corners = fromF2L ? [4, 5, 6, 7] : [];
+        // docelowa długość krzyża: wybrana albo jak w losowym stanie
+        let target = want;
+        if (!fromF2L && !target) do { target = crossLength(locate(fullRandomState())); } while (target < 3);
+        for (let tries = 0; ; tries++) {
+            const n = fromF2L ? 13 + rnd(3) + (want >= 9 ? 1 : 0) : Math.max(target, 4) + (target >= 7 ? 3 + rnd(4) : 2 + rnd(3));
+            const seq = randomMoves(n);
+            const L = { e: [], c: [] };
+            for (let i = 0; i < 12; i++) L.e[i] = i * 2;
+            for (let i = 0; i < 8; i++) L.c[i] = i * 3;
+            for (const m of seq) {
+                for (const p of edges) L.e[p] = EM[m][L.e[p]];
+                for (const p of corners) L.c[p] = CM[m][L.c[p]];
+            }
+            const cl = crossLength(L);
+            const last = tries > 50000;
+            let hint;
+            if (cl === 0) continue;
+            if (v.hint === 'xcross') {
+                if (cl < 3 && !last) continue;
+                const x = bestXCross(L);
+                if (!last && (x.moves.length < 5 || !lengthOk(x.moves.length, want, 'xcross'))) continue;
+                hint = { kind: 'xcross', slot: x.slot, moves: x.moves };
+            } else {
+                const ok = want ? lengthOk(cl, want, 'cross') : fromF2L ? cl >= 3 : cl === target;
+                if (!ok && !last) continue;
+                hint = { kind: 'cross', moves: solveCross(L) };
+            }
+            return {
+                scramble: seq.map(m => MOVE_NAMES[m]).join(' '),
+                facelets: partialFacelets(L, edges, corners),
+                variant, want, hint, short: true, from: fromF2L ? 'f2l' : 'cross', freeSlots: Object.keys(SLOTS),
+            };
+        }
+    }
+
     let ready = false;
     function init() {
         if (!ready) { min2phase.initFull(); ready = true; }
@@ -258,7 +329,8 @@ const Scrambler = (() => {
 
     // Scramble prowadzący z ułożonej kostki do losowego stanu wariantu
     // want — wybrana długość optymalnego krzyża/XCrossa (0 = dowolna)
-    function generate(variant = 'cross', want = 0) {
+    function generate(variant = 'cross', want = 0, short = false) {
+        if (short && VARIANTS[variant].mode === 'cross') return generateShort(variant, want);
         init();
         const v = VARIANTS[variant];
         let state, facelets, hint = null;
@@ -287,7 +359,7 @@ const Scrambler = (() => {
 
     // ---------- Siatka ----------
     // Kolory przy trzymaniu: żółty U, zielony F, pomarańczowy R, niebieski B, czerwony L, biały D
-    const NET_COLORS = { U: '#FFD43B', F: '#22B45A', R: '#FF7A1A', B: '#3B7BFF', L: '#E5383B', D: '#F1F3F7' };
+    const NET_COLORS = { U: '#FFD43B', F: '#22B45A', R: '#FF7A1A', B: '#3B7BFF', L: '#E5383B', D: '#F1F3F7', X: '#5B6170' };
 
     function netSVG(facelets, size = 300) {
         const c = size / 12.6, g = c * 0.1, rx = c * 0.18, gap = c * 0.25;

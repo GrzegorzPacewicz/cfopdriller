@@ -2612,3 +2612,4 @@ h3 {
 #scrambler-screen .scr-sub { gap: 0.5rem; }
 #scrambler-screen .scr-actions { gap: 0.25rem; flex-shrink: 0; }
 #scrambler-screen .scr-actions .scr-link { white-space: nowrap; padding-left: 0.4rem; padding-right: 0.4rem; }
+.scr-len-label { min-width: 4.6em; }

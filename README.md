@@ -59,6 +59,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v2.10 (2026-12-08)
+- Scrambler Cross: krótki scramble (domyślnie) — od ułożonego krzyża (Krzyż, +1 para) albo od ułożonego F2L (XCross, Cały F2L); przełącznik Krótki / Pełny; obrazek pokazuje tylko znane elementy
+
 ### v2.9 (2026-12-08)
 - Scrambler: tryb Cross (pełny scramble) z wariantami Krzyż / +1 para / XCross / Cały F2L, wybór długości optymalnego krzyża (XCross: XCrossa), optymalne rozwiązanie pod scramblem (przed albo po ułożeniu); dotychczasowe warianty w trybie F2L (Cross ułożony / 2 sloty / 1 slot)
 

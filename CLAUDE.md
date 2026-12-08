@@ -29,7 +29,8 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - UI scramblera: cele dotyku min. 44×44 px, pola formularzy 16 px
 - Tryby (`VARIANTS[v].mode`): `cross` — pełny losowy stan, warianty `c0` (krzyż), `c1` (+1 para), `xc` (XCross), `cf` (cały F2L); `f2l` — `cross` (krzyż ułożony, klucz zachowany dla starych danych), `l2s`, `ls`
 - Solver krzyża w scrambler.js: ruchy na poziomie elementów (Kociemba), tablica odległości krzyża 24^4, optymalny krzyż = zejście po tablicy; XCross = IDA* (max(krzyż, para slotu)), najkrótszy z 4 slotów. `generate(variant, want)` — `want` = długość (pierwsza z `LENGTHS` = „ta lub krótsza”), losowanie z odrzucaniem; wynik ma `hint {kind, slot, moves}`
-- localStorage: `scrVariant`, `scrVariant:{mode}`, `scrLen:{cross|xcross}`, `scrSolWhen` (before/after); ułożenie zapisuje `opt` (długość optimum)
+- Krótki scramble (`generate(v, want, true)` → `generateShort`): losowe ruchy od ułożonego krzyża (`c0`, `c1`) albo F2L (`xc`, `cf`), śledzone tylko znane elementy, odrzucanie aż długość optimum pasuje; siatka z `partialFacelets` (nieznane = `X`, szare)
+- localStorage: `scrShort` (on/off), `scrVariant`, `scrVariant:{mode}`, `scrLen:{cross|xcross}`, `scrSolWhen` (before/after); ułożenie zapisuje `opt` (długość optimum)
 
 ## Model kostki (cube.js)
 - Współrzędne: x → R, y → U, z → F. Naklejka: `p` (pozycja kostki), `n` (normalna), `hp`/`hn` (miejsce docelowe; kolor = `hn`)

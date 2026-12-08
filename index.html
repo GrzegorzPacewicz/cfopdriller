@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=15" />
+    <link rel="stylesheet" href="css/style.css?v=16" />
   </head>
   <body>
     <div id="app">
@@ -43,7 +43,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v2.9 | 2026-12-08</div>
+          <div>v2.10 | 2026-12-08</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -65,6 +65,13 @@
             <button type="button" data-mode="f2l">F2L</button>
           </div>
           <div class="segmented scr-variant" id="scr-variant" aria-label="Wariant"></div>
+          <div class="scr-len" id="scr-kind">
+            <span class="scr-len-label">Scramble</span>
+            <div class="segmented" id="scr-kind-opts" aria-label="Rodzaj scramble'a">
+              <button type="button" data-short="on">Krótki</button>
+              <button type="button" data-short="off">Pełny</button>
+            </div>
+          </div>
           <div class="scr-len" id="scr-len">
             <span class="scr-len-label">Długość</span>
             <div class="segmented" id="scr-len-opts" aria-label="Długość optymalnego rozwiązania"></div>
@@ -413,6 +420,7 @@
             <p>Losowe stany jak w csTimerze (solver min2phase). Dwa tryby:</p>
             <p><strong>Cross</strong> — pełny scramble, krzyż do ułożenia. Warianty mówią, kiedy zatrzymać czas: <strong>Krzyż</strong>, <strong>+1 para</strong> (krzyż, potem pierwsza para), <strong>XCross</strong> (krzyż od razu z parą), <strong>Cały F2L</strong>.
               <strong>Długość</strong> — długość optymalnego krzyża (w XCross: optymalnego XCrossa); pierwsza liczba oznacza „ta lub krótsza”.
+              <strong>Scramble: krótki</strong> (domyślnie) — miesza tylko to, co trzeba: w Krzyżu i +1 para zaczynasz od ułożonego krzyża (6–14 ruchów), w XCross i Całym F2L od ułożonego F2L (13–16 ruchów; po XCrossie dokończ F2L). <strong>Pełny</strong> — zwykły scramble z ułożonej kostki.
               Pod scramblem jest optymalne rozwiązanie (w XCross z nazwą slotu); „Rozwiązanie: przed / po” — widoczne od razu albo dopiero po ułożeniu.</p>
             <p><strong>F2L</strong> — <strong>Cross ułożony</strong>: krzyż ułożony, reszta losowa;
               <strong>2 sloty</strong> / <strong>1 slot</strong> — dodatkowo 2 lub 3 losowo wybrane pary ułożone, do ułożenia ostatnie sloty i ostatnia warstwa.</p>
@@ -439,9 +447,9 @@
     <script src="js/import.js?v=4"></script>
     <script src="js/game.js?v=1"></script>
     <script src="js/lib/min2phase.js?v=1"></script>
-    <script src="js/scrambler.js?v=2"></script>
+    <script src="js/scrambler.js?v=3"></script>
     <script src="js/app.js?v=7"></script>
-    <script src="js/scrambler-ui.js?v=9"></script>
+    <script src="js/scrambler-ui.js?v=10"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');
