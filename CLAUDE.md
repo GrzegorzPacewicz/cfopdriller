@@ -27,7 +27,9 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - Sesje: osobne per wariant; `resolveSession` — jeśli bieżąca sesja nie była używana dziś, przełącza na dzisiejszą sesję auto (tworzy ją); stare ułożenia bez `sessionId` migrowane do sesji dziennych; scalanie = ułożenia do najstarszej sesji, reszta usunięta
 - Kary: `solve.penalty` = 0 | 2 | 'dnf'; `effTime` (DNF = Infinity), ao5/ao12 bez najlepszego i najgorszego (1 DNF odpada, 2+ = DNF), mo3 z DNF = DNF, średnia i best tylko z udanych
 - UI scramblera: cele dotyku min. 44×44 px, pola formularzy 16 px
-- Warianty: `cross`, `l2s` (2 losowe sloty ułożone), `ls` (3 ułożone); stop: po F2L / po całej kostce (tylko podpowiedź)
+- Tryby (`VARIANTS[v].mode`): `cross` — pełny losowy stan, warianty `c0` (krzyż), `c1` (+1 para), `xc` (XCross), `cf` (cały F2L); `f2l` — `cross` (krzyż ułożony, klucz zachowany dla starych danych), `l2s`, `ls`
+- Solver krzyża w scrambler.js: ruchy na poziomie elementów (Kociemba), tablica odległości krzyża 24^4, optymalny krzyż = zejście po tablicy; XCross = IDA* (max(krzyż, para slotu)), najkrótszy z 4 slotów. `generate(variant, want)` — `want` = długość (pierwsza z `LENGTHS` = „ta lub krótsza”), losowanie z odrzucaniem; wynik ma `hint {kind, slot, moves}`
+- localStorage: `scrVariant`, `scrVariant:{mode}`, `scrLen:{cross|xcross}`, `scrSolWhen` (before/after); ułożenie zapisuje `opt` (długość optimum)
 
 ## Model kostki (cube.js)
 - Współrzędne: x → R, y → U, z → F. Naklejka: `p` (pozycja kostki), `n` (normalna), `hp`/`hn` (miejsce docelowe; kolor = `hn`)

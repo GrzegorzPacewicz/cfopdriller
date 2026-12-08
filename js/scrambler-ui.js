@@ -1,4 +1,4 @@
-// Ekran Scramblera F2L: scramble (poprzedni/następny), timer (przytrzymaj i puść), opcjonalna inspekcja, statystyki
+// Ekran Scramblera (Cross / F2L): scramble (poprzedni/następny), timer (przytrzymaj i puść), opcjonalna inspekcja, statystyki
 const Scr = (() => {
     let state = 'idle';          // idle | inspecting | holding | timing
     let holdFrom = 'idle';       // stan, do którego wraca nieudane przytrzymanie
@@ -17,7 +17,11 @@ const Scr = (() => {
     let rowSolveId = null;       // ułożenie wybrane z listy        // bieżąca sesja wariantu
 
     const el = id => document.getElementById(id);
-    const variant = () => localStorage.getItem('scrVariant') || 'cross';
+    const variant = () => (Scrambler.VARIANTS[localStorage.getItem('scrVariant')] ? localStorage.getItem('scrVariant') : 'cross');
+    const mode = () => Scrambler.VARIANTS[variant()].mode;
+    const lenKind = () => (Scrambler.VARIANTS[variant()].hint === 'xcross' ? 'xcross' : 'cross');
+    const want = () => (mode() === 'cross' ? Number(localStorage.getItem(`scrLen:${lenKind()}`) || 0) : 0);
+    const solBefore = () => localStorage.getItem('scrSolWhen') !== 'after';
     const inspectionOn = () => localStorage.getItem('scrInspection') === 'on';
     const netOn = () => localStorage.getItem('scrNet') === 'on';
 
@@ -36,7 +40,7 @@ const Scr = (() => {
 
     function prefetch() {
         setTimeout(() => {
-            try { next = Scrambler.generate(variant()); } catch (e) { next = null; }
+            try { next = Scrambler.generate(variant(), want()); } catch (e) { next = null; }
         }, 50);
     }
 
@@ -44,7 +48,7 @@ const Scr = (() => {
     function newScramble() {
         if (pos < scrHistory.length - 1) { pos++; showCurrent(); return; }
         try {
-            current = next && next.variant === variant() ? next : Scrambler.generate(variant());
+            current = next && next.variant === variant() && next.want === want() ? next : Scrambler.generate(variant(), want());
         } catch (e) {
             el('scr-scramble').textContent = `Błąd: ${e.message}`;
             return;
@@ -66,17 +70,46 @@ const Scr = (() => {
     function showCurrent() {
         current = scrHistory[pos];
         el('scr-scramble').textContent = current.scramble;
+        el('scr-solution').innerHTML = solBefore() ? solutionHTML(current) : '';
         el('scr-hint').textContent = `Stop po ${Scrambler.VARIANTS[current.variant].stopAfter}`;
         el('btn-scr-prev').disabled = pos <= 0;
         el('scr-net').innerHTML = Scrambler.netSVG(current.facelets, 300);
         setTimerText('0.00');
     }
 
+    // Optymalne rozwiązanie krzyża / XCrossa
+    function solutionHTML(scr, prefix = '') {
+        const h = scr && scr.hint;
+        if (!h) return '';
+        const name = h.kind === 'xcross' ? `XCross ${h.slot}` : 'Krzyż';
+        return `${prefix}<strong>${name} (${h.moves.length}):</strong> ${h.moves.join(' ')}`;
+    }
+
+    function restartScrambles() {
+        next = null;
+        scrHistory = [];
+        pos = -1;
+        newScramble();
+        el('scr-delta').textContent = '';
+    }
+
     function renderControls() {
+        const V = Scrambler.VARIANTS;
+        document.querySelectorAll('#scr-mode [data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === mode()));
+        el('scr-variant').innerHTML = Object.keys(V).filter(k => V[k].mode === mode())
+            .map(k => `<button type="button" data-variant="${k}" class="${k === variant() ? 'active' : ''}">${V[k].short}</button>`).join('');
+        const lens = Scrambler.LENGTHS[lenKind()];
+        el('scr-len').classList.toggle('hidden', mode() !== 'cross');
+        el('scr-len-opts').innerHTML = [0, ...lens].map((n, i) =>
+            `<button type="button" data-len="${n}" class="${n === want() ? 'active' : ''}">${n === 0 ? 'Losowa' : i === 1 ? `≤${n}` : n}</button>`).join('');
+        el('scr-solwhen').classList.toggle('hidden', mode() !== 'cross');
+        el('scr-solwhen').textContent = `Rozw.: ${solBefore() ? 'przed' : 'po'}`;
+        el('scr-solwhen').title = 'Optymalne rozwiązanie: przed ułożeniem albo po';
         document.querySelectorAll('#scr-variant [data-variant]').forEach(b =>
             b.classList.toggle('active', b.dataset.variant === variant()));
         el('scr-inspection').classList.toggle('active', inspectionOn());
-        el('scr-inspection').textContent = `Inspekcja: ${inspectionOn() ? 'wł.' : 'wył.'}`;
+        el('scr-inspection').textContent = `Insp.: ${inspectionOn() ? 'wł.' : 'wył.'}`;
+        el('scr-inspection').title = 'Inspekcja 15 s';
         el('scr-net').classList.toggle('hidden', !netOn());
         el('scr-bottom').classList.toggle('net-on', netOn());
         el('btn-scr-net').classList.toggle('active', netOn());
@@ -128,7 +161,7 @@ const Scr = (() => {
             if (dayKey((await getSession(sessionId))?.lastUsed || 0) !== dayKey(Date.now())) await resolveSession(current.variant);
             const prevSolve = (await sessionSolves()).pop();
             const prev = prevSolve ? effTime(prevSolve) : undefined;
-            lastSolveId = await addSolve({ variant: current.variant, time, scramble: current.scramble, date: Date.now(), sessionId });
+            lastSolveId = await addSolve({ variant: current.variant, time, scramble: current.scramble, date: Date.now(), sessionId, ...(current.hint ? { opt: current.hint.moves.length } : {}) });
             const sess = await getSession(sessionId);
             if (sess) await putSession({ ...sess, lastUsed: Date.now() });
             saveDailyStats([time]);
@@ -139,8 +172,10 @@ const Scr = (() => {
             el('scr-delta').className = `scr-delta ${d === null ? '' : d <= 0 ? 'faster' : 'slower'}`;
         }
         const shown = time.toFixed(2);
+        const solved = current;
         newScramble();
         setTimerText(shown, 'done');
+        if (!solBefore() && solved && solved.hint) el('scr-solution').innerHTML = solutionHTML(solved, 'Poprzedni · ');
     }
 
     function cancel() {
@@ -389,17 +424,38 @@ const Scr = (() => {
     function init() {
         el('btn-scrambler').addEventListener('click', show);
         el('btn-scr-back').addEventListener('click', () => { cancel(); window.history.back(); });
+        const switchVariant = v => {
+            localStorage.setItem('scrVariant', v);
+            localStorage.setItem(`scrVariant:${Scrambler.VARIANTS[v].mode}`, v);
+            renderControls();
+            hidePenaltyBar();
+            restartScrambles();
+            resolveSession(variant()).then(renderStats);
+        };
+        el('scr-mode').addEventListener('click', e => {
+            const b = e.target.closest('[data-mode]');
+            if (!b || busy() || b.dataset.mode === mode()) return;
+            const m = b.dataset.mode;
+            const saved = localStorage.getItem(`scrVariant:${m}`);
+            switchVariant(saved && Scrambler.VARIANTS[saved]?.mode === m ? saved : m === 'cross' ? 'c0' : 'cross');
+        });
         el('scr-variant').addEventListener('click', e => {
             const b = e.target.closest('[data-variant]');
+            if (!b || busy() || b.dataset.variant === variant()) return;
+            switchVariant(b.dataset.variant);
+        });
+        el('scr-len-opts').addEventListener('click', e => {
+            const b = e.target.closest('[data-len]');
             if (!b || busy()) return;
-            localStorage.setItem('scrVariant', b.dataset.variant);
+            localStorage.setItem(`scrLen:${lenKind()}`, b.dataset.len);
             renderControls();
-            next = null;
-            scrHistory = [];
-            pos = -1;
-            newScramble();
-            el('scr-delta').textContent = '';
-            resolveSession(variant()).then(renderStats);
+            restartScrambles();
+        });
+        el('scr-solwhen').addEventListener('click', () => {
+            if (busy()) return;
+            localStorage.setItem('scrSolWhen', solBefore() ? 'after' : 'before');
+            renderControls();
+            el('scr-solution').innerHTML = solBefore() ? solutionHTML(current) : '';
         });
         el('scr-session').addEventListener('change', async e => {
             if (busy()) return;

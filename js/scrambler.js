@@ -12,11 +12,18 @@ const Scrambler = (() => {
     const SLOTS = { FR: [4, 8], FL: [5, 9], BL: [6, 10], BR: [7, 11] };
     const CROSS_EDGES = [4, 5, 6, 7];
 
+    // mode: 'cross' — pełny losowy scramble (krzyż pomieszany), 'f2l' — krzyż ułożony
     const VARIANTS = {
-        cross: { label: 'Cross solved', solvedSlots: 0, stopAfter: 'F2L' },
-        l2s: { label: '2 ostatnie sloty + LL', solvedSlots: 2, stopAfter: 'całej kostce' },
-        ls: { label: 'Ostatni slot + LL', solvedSlots: 3, stopAfter: 'całej kostce' },
+        c0: { mode: 'cross', short: 'Krzyż', label: 'Cross', stopAfter: 'krzyżu', hint: 'cross' },
+        c1: { mode: 'cross', short: '+1 para', label: 'Cross + 1. para', stopAfter: 'krzyżu i 1. parze', hint: 'cross' },
+        xc: { mode: 'cross', short: 'XCross', label: 'XCross', stopAfter: 'XCrossie', hint: 'xcross' },
+        cf: { mode: 'cross', short: 'Cały F2L', label: 'Cross + F2L', stopAfter: 'F2L', hint: 'cross' },
+        cross: { mode: 'f2l', short: 'Cross ułożony', label: 'F2L (cross ułożony)', solvedSlots: 0, stopAfter: 'F2L' },
+        l2s: { mode: 'f2l', short: '2 sloty', label: '2 ostatnie sloty + LL', solvedSlots: 2, stopAfter: 'całej kostce' },
+        ls: { mode: 'f2l', short: '1 slot', label: 'Ostatni slot + LL', solvedSlots: 3, stopAfter: 'całej kostce' },
     };
+    // Długości optymalnego rozwiązania do wyboru (pierwsza = „ta lub krótsza”)
+    const LENGTHS = { cross: [4, 5, 6, 7, 8], xcross: [6, 7, 8, 9] };
 
     const rnd = n => Math.floor(Math.random() * n);
 
@@ -45,6 +52,7 @@ const Scrambler = (() => {
 
     // Losowy stan: krzyż ułożony, `solvedSlots` losowo wybranych slotów ułożonych, reszta losowa
     function randomState(variant = 'cross') {
+        if (VARIANTS[variant].mode === 'cross') return fullRandomState();
         const solvedCount = VARIANTS[variant].solvedSlots;
         const slotNames = shuffle(Object.keys(SLOTS));
         const solved = slotNames.slice(0, solvedCount);
@@ -77,6 +85,155 @@ const Scrambler = (() => {
         return { cp, co, ep, eo, solvedSlots: solved, freeSlots: free };
     }
 
+    // Pełny losowy stan (z zachowaniem parzystości i orientacji)
+    function fullRandomState() {
+        const cp = shuffle([0, 1, 2, 3, 4, 5, 6, 7]);
+        const ep = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+        const all8 = [0, 1, 2, 3, 4, 5, 6, 7], all12 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        if (parity(cp, all8) !== parity(ep, all12)) [ep[0], ep[1]] = [ep[1], ep[0]];
+        const co = new Array(8).fill(0), eo = new Array(12).fill(0);
+        let cs = 0, es = 0;
+        for (let i = 0; i < 7; i++) { co[i] = rnd(3); cs += co[i]; }
+        co[7] = (3 - (cs % 3)) % 3;
+        for (let i = 0; i < 11; i++) { eo[i] = rnd(2); es += eo[i]; }
+        eo[11] = es % 2;
+        return { cp, co, ep, eo, solvedSlots: [], freeSlots: Object.keys(SLOTS) };
+    }
+
+    // ---------- Solver krzyża i XCrossa ----------
+    // Ruchy na poziomie elementów (konwencja Kociemby: stan.ep[pozycja] = element)
+    const BASIC = {
+        U: { cp: [3, 0, 1, 2, 4, 5, 6, 7], co: [0, 0, 0, 0, 0, 0, 0, 0], ep: [3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11], eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        R: { cp: [4, 1, 2, 0, 7, 5, 6, 3], co: [2, 0, 0, 1, 1, 0, 0, 2], ep: [8, 1, 2, 3, 11, 5, 6, 7, 4, 9, 10, 0], eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        F: { cp: [1, 5, 2, 3, 0, 4, 6, 7], co: [1, 2, 0, 0, 2, 1, 0, 0], ep: [0, 9, 2, 3, 4, 8, 6, 7, 1, 5, 10, 11], eo: [0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0] },
+        D: { cp: [0, 1, 2, 3, 5, 6, 7, 4], co: [0, 0, 0, 0, 0, 0, 0, 0], ep: [0, 1, 2, 3, 5, 6, 7, 4, 8, 9, 10, 11], eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        L: { cp: [0, 2, 6, 3, 4, 1, 5, 7], co: [0, 1, 2, 0, 0, 2, 1, 0], ep: [0, 1, 10, 3, 4, 5, 9, 7, 8, 2, 6, 11], eo: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+        B: { cp: [0, 1, 3, 7, 4, 5, 2, 6], co: [0, 0, 1, 2, 0, 0, 2, 1], ep: [0, 1, 2, 11, 4, 5, 6, 10, 8, 9, 3, 7], eo: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1] },
+    };
+    let EM = null, CM = null, crossDist = null, pairDist = null;
+    const MOVE_NAMES = [];
+    const CI = (a, b, c, d) => ((a * 24 + b) * 24 + c) * 24 + d;
+
+    function initSolver() {
+        if (EM) return;
+        const mul = (a, b) => ({
+            cp: b.cp.map(i => a.cp[i]), co: b.cp.map((i, k) => (a.co[i] + b.co[k]) % 3),
+            ep: b.ep.map(i => a.ep[i]), eo: b.ep.map((i, k) => (a.eo[i] + b.eo[k]) % 2),
+        });
+        const ID = { cp: [0, 1, 2, 3, 4, 5, 6, 7], co: new Array(8).fill(0), ep: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], eo: new Array(12).fill(0) };
+        const moves = [];
+        for (const f of 'URFDLB') {
+            let m = ID;
+            for (let k = 0; k < 3; k++) { m = mul(m, BASIC[f]); moves.push(m); MOVE_NAMES.push(f + ['', '2', "'"][k]); }
+        }
+        // przejścia pojedynczej krawędzi (pozycja*2+orientacja) i narożnika (pozycja*3+orientacja)
+        EM = moves.map(m => { const t = new Uint8Array(24); for (let j = 0; j < 12; j++) for (let o = 0; o < 2; o++) t[m.ep[j] * 2 + o] = j * 2 + (o + m.eo[j]) % 2; return t; });
+        CM = moves.map(m => { const t = new Uint8Array(24); for (let j = 0; j < 8; j++) for (let o = 0; o < 3; o++) t[m.cp[j] * 3 + o] = j * 3 + (o + m.co[j]) % 3; return t; });
+        // odległość krzyża (krawędzie DR DF DL DB)
+        crossDist = new Uint8Array(24 ** 4).fill(255);
+        const q = new Uint32Array(24 ** 4);
+        let h = 0, t = 0;
+        const s0 = CI(8, 10, 12, 14);
+        crossDist[s0] = 0; q[t++] = s0;
+        while (h < t) {
+            const x = q[h++];
+            const a = (x / 13824) | 0, b = ((x / 576) | 0) % 24, c = ((x / 24) | 0) % 24, d = x % 24;
+            const nd = crossDist[x] + 1;
+            for (let m = 0; m < 18; m++) {
+                const e = EM[m], y = CI(e[a], e[b], e[c], e[d]);
+                if (crossDist[y] === 255) { crossDist[y] = nd; q[t++] = y; }
+            }
+        }
+        // odległość pary (narożnik + krawędź) dla każdego slotu
+        pairDist = {};
+        for (const [name, [c0, e0]] of Object.entries(SLOTS)) {
+            const tab = new Uint8Array(576).fill(255);
+            const st = c0 * 3 * 24 + e0 * 2;
+            tab[st] = 0;
+            const qq = [st];
+            for (let i = 0; i < qq.length; i++) {
+                const x = qq[i], c = (x / 24) | 0, e = x % 24;
+                for (let m = 0; m < 18; m++) {
+                    const y = CM[m][c] * 24 + EM[m][e];
+                    if (tab[y] === 255) { tab[y] = tab[x] + 1; qq.push(y); }
+                }
+            }
+            pairDist[name] = tab;
+        }
+    }
+
+    // położenia elementów: e[element] = pozycja*2+orientacja, c[element] = pozycja*3+orientacja
+    function locate(st) {
+        const e = [], c = [];
+        for (let j = 0; j < 12; j++) e[st.ep[j]] = j * 2 + st.eo[j];
+        for (let j = 0; j < 8; j++) c[st.cp[j]] = j * 3 + st.co[j];
+        return { e, c };
+    }
+
+    const crossLength = L => crossDist[CI(L.e[4], L.e[5], L.e[6], L.e[7])];
+
+    // Optymalny krzyż: zejście po tablicy odległości (losowo wśród najlepszych ruchów)
+    function solveCross(L) {
+        let [a, b, c, d] = [L.e[4], L.e[5], L.e[6], L.e[7]];
+        const path = [];
+        let last = -1;
+        while (crossDist[CI(a, b, c, d)] > 0) {
+            const cur = crossDist[CI(a, b, c, d)];
+            const opts = [];
+            for (let m = 0; m < 18; m++) {
+                const f = (m / 3) | 0;
+                if (f === last) continue;
+                const E = EM[m];
+                if (crossDist[CI(E[a], E[b], E[c], E[d])] === cur - 1) opts.push(m);
+            }
+            const m = opts[rnd(opts.length)], E = EM[m];
+            [a, b, c, d] = [E[a], E[b], E[c], E[d]];
+            last = (m / 3) | 0;
+            path.push(MOVE_NAMES[m]);
+        }
+        return path;
+    }
+
+    // Optymalny XCross dla slotu (IDA*, heurystyka: max(krzyż, para))
+    function solveXCross(L, slot, maxLen = 20) {
+        const [c0, e0] = SLOTS[slot];
+        const pd = pairDist[slot];
+        const path = [];
+        function dfs(a, b, c, d, f, k, g, bound, last) {
+            const hh = Math.max(crossDist[CI(a, b, c, d)], pd[k * 24 + f]);
+            if (hh === 0) return true;
+            if (g + hh > bound) return false;
+            for (let m = 0; m < 18; m++) {
+                const fa = (m / 3) | 0;
+                if (fa === last || fa === last + 3) continue;   // ten sam ruch / przeciwna ściana w ustalonej kolejności
+                const E = EM[m];
+                path.push(m);
+                if (dfs(E[a], E[b], E[c], E[d], E[f], CM[m][k], g + 1, bound, fa)) return true;
+                path.pop();
+            }
+            return false;
+        }
+        for (let bound = 0; bound <= maxLen; bound++) {
+            if (dfs(L.e[4], L.e[5], L.e[6], L.e[7], L.e[e0], L.c[c0], 0, bound, -1)) return path.map(m => MOVE_NAMES[m]);
+        }
+        return null;
+    }
+
+    function bestXCross(L) {
+        let best = null;
+        for (const slot of Object.keys(SLOTS)) {
+            const p = solveXCross(L, slot, best ? best.moves.length - 1 : 20);
+            if (p && (!best || p.length < best.moves.length)) best = { slot, moves: p };
+        }
+        return best;
+    }
+
+    // Czy długość pasuje do wybranej (pierwsza na liście = ta lub krótsza)
+    function lengthOk(len, want, kind) {
+        if (!want) return true;
+        return want === LENGTHS[kind][0] ? len <= want : len === want;
+    }
+
     function toFacelets({ cp, co, ep, eo }) {
         const f = new Array(54);
         'URFDLB'.split('').forEach((c, i) => { f[i * 9 + 4] = c; });
@@ -100,16 +257,32 @@ const Scrambler = (() => {
     }
 
     // Scramble prowadzący z ułożonej kostki do losowego stanu wariantu
-    function generate(variant = 'cross') {
+    // want — wybrana długość optymalnego krzyża/XCrossa (0 = dowolna)
+    function generate(variant = 'cross', want = 0) {
         init();
-        let state, facelets;
-        do {
+        const v = VARIANTS[variant];
+        let state, facelets, hint = null;
+        for (let tries = 0; ; tries++) {
             state = randomState(variant);
+            if (v.mode === 'cross') {
+                initSolver();
+                const L = locate(state);
+                if (v.hint === 'xcross') {
+                    const x = bestXCross(L);
+                    if (tries < 400 && !lengthOk(x.moves.length, want, 'xcross')) continue;
+                    hint = { kind: 'xcross', slot: x.slot, moves: x.moves };
+                } else {
+                    const len = crossLength(L);
+                    if (len === 0 || (tries < 20000 && !lengthOk(len, want, 'cross'))) continue;
+                    hint = { kind: 'cross', moves: solveCross(L) };
+                }
+            }
             facelets = toFacelets(state);
-        } while (facelets === 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB');
+            if (facelets !== 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB') break;
+        }
         const solution = min2phase.solve(facelets);
         if (/Error/i.test(solution)) throw new Error(`Solver: ${solution}`);
-        return { scramble: invertSolution(solution), facelets, variant, freeSlots: state.freeSlots };
+        return { scramble: invertSolution(solution), facelets, variant, want, hint, freeSlots: state.freeSlots };
     }
 
     // ---------- Siatka ----------
@@ -135,7 +308,7 @@ const Scrambler = (() => {
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w.toFixed(1)} ${h.toFixed(1)}" class="net-svg">${parts.join('')}</svg>`;
     }
 
-    return { generate, randomState, toFacelets, netSVG, init, VARIANTS, invertSolution };
+    return { generate, randomState, toFacelets, netSVG, init, VARIANTS, LENGTHS, invertSolution };
 })();
 
 if (typeof module !== 'undefined') module.exports = Scrambler;

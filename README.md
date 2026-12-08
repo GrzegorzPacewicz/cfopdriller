@@ -21,7 +21,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L, OLL, PLL) na Rubika 3x3 — z 
 - Wybór przypadków: tryby (Słabe, Utrzymanie, Nowe), kategorie, grupy z arkusza, ręczny wybór
 - Statystyki per zestaw: ao5, ao12, najlepszy, kategorie, trendy, ostatnie 7 dni
 - Edycja algów w aplikacji z kontrolą, czy alg rozwiązuje pokazany przypadek
-- Scrambler F2L: losowe stany z ułożonym krzyżem / slotami (min2phase), poprzedni/następny scramble, obrazek kostki po scramblu na żądanie, timer, inspekcja, statystyki
+- Scrambler: tryb Cross (pełny scramble; stop po krzyżu, +1 parze, XCrossie albo całym F2L; wybór długości optymalnego krzyża/XCrossa; optymalne rozwiązanie przed albo po ułożeniu) i tryb F2L (ułożony krzyż / 2 sloty / 1 slot; min2phase), poprzedni/następny scramble, obrazek kostki po scramblu na żądanie, timer, inspekcja, kary +2/DNF, sesje, statystyki
 - Działa offline (PWA)
 
 ## Import
@@ -58,6 +58,9 @@ Solver scrambli: [min2phase.js](https://github.com/cs0x7f/min2phase.js) © Chen 
 Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
 
 ## Changelog
+
+### v2.9 (2026-12-08)
+- Scrambler: tryb Cross (pełny scramble) z wariantami Krzyż / +1 para / XCross / Cały F2L, wybór długości optymalnego krzyża (XCross: XCrossa), optymalne rozwiązanie pod scramblem (przed albo po ułożeniu); dotychczasowe warianty w trybie F2L (Cross ułożony / 2 sloty / 1 slot)
 
 ### v2.8 (2026-12-08)
 - Scrambler: kary +2 i DNF (pasek OK / +2 / DNF po ułożeniu, menu wiersza na liście czasów); średnie według WCA, skuteczność; menu sesji chowa się po dotknięciu w dowolnym miejscu

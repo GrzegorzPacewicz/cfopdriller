@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=14" />
+    <link rel="stylesheet" href="css/style.css?v=15" />
   </head>
   <body>
     <div id="app">
@@ -33,7 +33,7 @@
           <button id="btn-f2l" class="btn btn-primary">F2L</button>
           <button id="btn-oll" class="btn btn-primary">OLL</button>
           <button id="btn-pll" class="btn btn-primary">PLL</button>
-          <button id="btn-scrambler" class="btn btn-primary">Scrambler F2L</button>
+          <button id="btn-scrambler" class="btn btn-primary">Scrambler</button>
         </div>
         <p id="menu-empty" class="menu-empty hidden">Zacznij od importu algorytmów z pliku Excel.</p>
         <div class="menu-buttons secondary">
@@ -43,7 +43,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v2.8 | 2026-12-08</div>
+          <div>v2.9 | 2026-12-08</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -56,14 +56,18 @@
         </div>
       </div>
 
-      <!-- Scrambler F2L -->
+      <!-- Scrambler (Cross / F2L) -->
       <div id="scrambler-screen" class="screen">
         <div class="scr-top">
           <button id="btn-scr-back" class="btn btn-small btn-secondary">← Menu</button>
-          <div class="segmented scr-variant" id="scr-variant">
-            <button type="button" data-variant="cross">Cross</button>
-            <button type="button" data-variant="l2s">2 sloty</button>
-            <button type="button" data-variant="ls">1 slot</button>
+          <div class="segmented scr-mode" id="scr-mode">
+            <button type="button" data-mode="cross">Cross</button>
+            <button type="button" data-mode="f2l">F2L</button>
+          </div>
+          <div class="segmented scr-variant" id="scr-variant" aria-label="Wariant"></div>
+          <div class="scr-len" id="scr-len">
+            <span class="scr-len-label">Długość</span>
+            <div class="segmented" id="scr-len-opts" aria-label="Długość optymalnego rozwiązania"></div>
           </div>
         </div>
         <div class="scr-body">
@@ -72,9 +76,11 @@
             <button id="btn-scr-next" class="scr-link">Następny →</button>
           </div>
           <div id="scr-scramble" class="scr-scramble"></div>
+          <div id="scr-solution" class="scr-solution"></div>
           <div class="scr-sub">
             <span id="scr-hint" class="scr-hint"></span>
             <span class="scr-actions">
+              <button id="scr-solwhen" class="scr-link"></button>
               <button id="scr-inspection" class="scr-link"></button>
               <button id="btn-scr-net" class="scr-link">Scramble</button>
             </span>
@@ -403,12 +409,16 @@
             <p><strong>Nauka</strong> — obrazek, po dotknięciu alg, alternatywy i setup.</p>
           </section>
           <section>
-            <h4>Scrambler F2L</h4>
-            <p>Losowe stany jak w csTimerze (solver min2phase): <strong>Cross</strong> — ułożony krzyż, reszta losowa;
+            <h4>Scrambler</h4>
+            <p>Losowe stany jak w csTimerze (solver min2phase). Dwa tryby:</p>
+            <p><strong>Cross</strong> — pełny scramble, krzyż do ułożenia. Warianty mówią, kiedy zatrzymać czas: <strong>Krzyż</strong>, <strong>+1 para</strong> (krzyż, potem pierwsza para), <strong>XCross</strong> (krzyż od razu z parą), <strong>Cały F2L</strong>.
+              <strong>Długość</strong> — długość optymalnego krzyża (w XCross: optymalnego XCrossa); pierwsza liczba oznacza „ta lub krótsza”.
+              Pod scramblem jest optymalne rozwiązanie (w XCross z nazwą slotu); „Rozwiązanie: przed / po” — widoczne od razu albo dopiero po ułożeniu.</p>
+            <p><strong>F2L</strong> — <strong>Cross ułożony</strong>: krzyż ułożony, reszta losowa;
               <strong>2 sloty</strong> / <strong>1 slot</strong> — dodatkowo 2 lub 3 losowo wybrane pary ułożone, do ułożenia ostatnie sloty i ostatnia warstwa.</p>
             <p>Trzymaj kostkę żółtym do góry i zielonym do przodu (biały krzyż na dole). „← Poprzedni” wraca do wcześniejszego scramble’a (np. żeby powtórzyć ułożenie), „Następny →” idzie dalej.</p>
             <p>Start: przytrzymaj (czas zielony) i puść; stop: dotknięcie. Z inspekcją: dotknięcie startuje 15 s inspekcji (po 15 s pokazuje +2, po 17 s DNF — tylko informacyjnie).
-              Tabela na dole: obecne i najlepsze czas/mo3/ao5/ao12 oraz lista ułożeń — dotknij wiersza, żeby usunąć czas.</p>
+              Tabela na dole: obecne i najlepsze czas/mo3/ao5/ao12 oraz lista ułożeń. Po zatrzymaniu: <strong>OK / +2 / DNF</strong> dla ostatniego ułożenia; dotknięcie wiersza na liście — kara albo usunięcie czasu. Średnie według WCA (jeden DNF w ao5/ao12 odpada jako najgorszy, dwa dają DNF).</p>
             <p><strong>Sesje</strong> — każdy wariant ma własne. Codziennie automatycznie zaczyna się nowa (nazwana datą). Menu ⋯ obok sesji: nowa sesja, zmiana nazwy, scalanie kilku sesji w jedną, usuwanie. Podsumowanie wszystkich sesji jest w Statystykach, w zakładce Scrambler.</p>
           </section>
           <section>
@@ -429,9 +439,9 @@
     <script src="js/import.js?v=4"></script>
     <script src="js/game.js?v=1"></script>
     <script src="js/lib/min2phase.js?v=1"></script>
-    <script src="js/scrambler.js?v=1"></script>
+    <script src="js/scrambler.js?v=2"></script>
     <script src="js/app.js?v=7"></script>
-    <script src="js/scrambler-ui.js?v=8"></script>
+    <script src="js/scrambler-ui.js?v=9"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');
