@@ -2532,3 +2532,31 @@ h3 {
     border: 2px solid transparent; border-radius: 0.375rem;
 }
 .merge-name:focus { outline: none; border-color: var(--accent); }
+
+/* v2.7: rozmiary dotykowe w scramblerze (cele min. 44×44 px, pola 16 px) */
+#scrambler-screen .scr-link {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    font-size: 1rem;
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: 0.5rem;
+}
+#scrambler-screen .scr-link:active { background: var(--bg-card); }
+#scrambler-screen #btn-scr-session { min-width: 44px; padding: 0; font-size: 1.4rem; line-height: 1; }
+#scrambler-screen #btn-scr-back { min-height: 44px; padding: 0 1rem; font-size: 1rem; }
+#scrambler-screen .segmented button { min-height: 44px; font-size: 1rem; }
+#scrambler-screen .scr-session {
+    min-height: 44px;
+    font-size: 1rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--border, rgba(127, 127, 127, 0.35));
+    border-radius: 0.5rem;
+}
+#scrambler-screen .scr-times td { height: 44px; font-size: 0.95rem; }
+#scrambler-screen .scr-stats { font-size: 0.95rem; }
+#scrambler-screen .scr-session-menu button { min-height: 48px; font-size: 1rem; }
+#scrambler-screen .scr-bottom { height: min(28vh, 240px); }
+#scrambler-screen .scr-tap { min-height: 150px; }
+#scrambler-screen { overflow-y: auto; overflow-x: hidden; }
+#scrambler-screen .scr-sub { font-size: 0.9rem; }

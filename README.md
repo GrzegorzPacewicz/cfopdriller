@@ -59,6 +59,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v2.7 (2026-12-08)
+- Scrambler: rozmiary zgodne z wytycznymi dotykowymi — przyciski, wybór sesji i wiersze listy czasów min. 44×44 px, pola 16 px
+
 ### v2.6 (2026-12-07)
 - Scrambler: sesje — osobne dla każdego wariantu, nowa automatycznie każdego dnia, ręczne zakładanie, zmiana nazwy, scalanie i usuwanie; dotychczasowe ułożenia rozdzielone na sesje dzienne
 - Statystyki: nowa zakładka Scrambler (podsumowanie wariantów i tabela sesji); ułożenia scramblera wliczane do „Ostatnich 7 dni”
