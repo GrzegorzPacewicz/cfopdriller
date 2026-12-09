@@ -59,6 +59,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v2.14 (2026-12-09)
+- Scrambler: wybór sesji w menu ⋯ (nazwa sesji w linii podsumowania), rekord w tabeli na zielono, bez linii ao5/ao12 pod timerem
+
 ### v2.13 (2026-12-09)
 - Scrambler: statystyki jak w csTimerze, zawsze widoczne — sesja u góry, tabela czas/mo3/ao5/ao12 z lewej, lista czasów z prawej (bez zwijania)
 

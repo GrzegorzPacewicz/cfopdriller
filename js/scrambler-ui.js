@@ -421,10 +421,15 @@ const Scr = (() => {
         rows.forEach(([name, n, trim]) => { series[name] = n === 1 ? times : rolling(times, n, trim); });
         el('scr-aos').innerHTML = `ao5: ${fmtT(series.ao5[last])} &nbsp;·&nbsp; ao12: ${fmtT(series.ao12[last])}`;
         el('scr-stats').innerHTML = `<thead><tr><th></th><th>obecny</th><th>najlepszy</th></tr></thead><tbody>` +
-            rows.map(([name]) => `<tr><th>${name}</th><td>${fmtT(series[name][last])}</td><td>${fmtT(bestOf(series[name]))}</td></tr>`).join('') +
+            rows.map(([name]) => {
+                const cur = series[name][last], pb = bestOf(series[name]);
+                const isPb = Number.isFinite(cur) && cur === pb && series[name].filter(Number.isFinite).length > 1;
+                return `<tr><th>${name}</th><td class="${isPb ? 'pb' : ''}">${fmtT(cur)}</td><td>${fmtT(pb)}</td></tr>`;
+            }).join('') +
             '</tbody>';
         const dnfs = times.filter(t => t === Infinity).length;
-        el('scr-summary').innerHTML = `Ułożenia: <strong>${times.length}</strong> · śr. <strong>${fmtT(meanOk(times))}</strong>` +
+        const sess = await getSession(sessionId);
+        el('scr-summary').innerHTML = `${sess ? `<span class="scr-sname">${escapeHtml(sess.name)}</span> · ` : ''}Ułożenia: <strong>${times.length}</strong> · śr. <strong>${fmtT(meanOk(times))}</strong>` +
             (dnfs ? ` · ✓ ${successRate(times)}` : '');
         const best = bestOf(times);
         el('scr-times').innerHTML = solves.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => `
@@ -473,6 +478,7 @@ const Scr = (() => {
         });
         el('scr-session').addEventListener('change', async e => {
             if (busy()) return;
+            el('scr-session-menu').classList.add('hidden');
             await setSession(Number(e.target.value));
             el('scr-delta').textContent = '';
             renderStats();

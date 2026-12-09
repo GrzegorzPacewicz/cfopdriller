@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=19" />
+    <link rel="stylesheet" href="css/style.css?v=20" />
   </head>
   <body>
     <div id="app">
@@ -43,7 +43,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v2.13 | 2026-12-09</div>
+          <div>v2.14 | 2026-12-09</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -85,9 +85,12 @@
         </div>
         <div class="scr-bottom" id="scr-bottom">
           <div class="scr-session-row">
-            <select id="scr-session" class="scr-session" aria-label="Sesja"></select>
-            <button id="btn-scr-session" class="scr-icon" aria-label="Opcje sesji">⋯</button>
+            <div id="scr-summary" class="scr-summary"></div>
+            <button id="btn-scr-session" class="scr-icon" aria-label="Sesje">⋯</button>
             <div id="scr-session-menu" class="scr-session-menu hidden">
+              <label class="scr-session-pick">Sesja
+                <select id="scr-session" class="scr-session"></select>
+              </label>
               <button data-action="new">Nowa sesja</button>
               <button data-action="rename">Zmień nazwę</button>
               <button data-action="merge">Scal sesje…</button>
@@ -97,7 +100,6 @@
           <div class="scr-grid">
             <table id="scr-stats" class="scr-stats"></table>
             <div class="scr-list">
-              <div id="scr-summary" class="scr-summary"></div>
               <div class="scr-list-scroll">
                 <table class="scr-times">
                   <thead><tr><th>#</th><th>czas</th><th>ao5</th><th>ao12</th></tr></thead>
@@ -427,7 +429,7 @@
           </section>
           <section>
             <h4>Scrambler</h4>
-            <p>Losowe stany jak w csTimerze (solver min2phase). Pasek u góry pokazuje, co ćwiczysz — dotknij go (albo ⚙), żeby zmienić wariant, rodzaj scramble’a, długość i opcje (rozwiązanie przed ułożeniem, inspekcja, obrazek kostki). Strzałki ‹ › przy scramblu — poprzedni / następny. Na dole, jak w csTimerze: sesja, tabela czas/mo3/ao5/ao12 (obecny i najlepszy) i lista czasów.</p>
+            <p>Losowe stany jak w csTimerze (solver min2phase). Pasek u góry pokazuje, co ćwiczysz — dotknij go (albo ⚙), żeby zmienić wariant, rodzaj scramble’a, długość i opcje (rozwiązanie przed ułożeniem, inspekcja, obrazek kostki). Strzałki ‹ › przy scramblu — poprzedni / następny. Na dole, jak w csTimerze: tabela czas/mo3/ao5/ao12 (obecny i najlepszy; zielony = nowy rekord) i lista czasów. Sesje (zmiana, nowa, nazwa, scalanie, usuwanie) — w menu ⋯.</p>
             <p><strong>Cross</strong> — pełny scramble, krzyż do ułożenia. Warianty mówią, kiedy zatrzymać czas: <strong>Krzyż</strong>, <strong>+1 para</strong> (krzyż, potem pierwsza para), <strong>XCross</strong> (krzyż od razu z parą), <strong>Cały F2L</strong>.
               <strong>Długość</strong> — długość optymalnego krzyża (w XCross: optymalnego XCrossa); pierwsza liczba oznacza „ta lub krótsza”.
               <strong>Scramble: krótki</strong> (domyślnie) — miesza tylko to, co trzeba: w Krzyżu i +1 para zaczynasz od ułożonego krzyża (6–14 ruchów), w XCross i Całym F2L od ułożonego F2L (13–16 ruchów; po XCrossie dokończ F2L). <strong>Pełny</strong> — zwykły scramble z ułożonej kostki.
@@ -459,7 +461,7 @@
     <script src="js/lib/min2phase.js?v=1"></script>
     <script src="js/scrambler.js?v=3"></script>
     <script src="js/app.js?v=7"></script>
-    <script src="js/scrambler-ui.js?v=12"></script>
+    <script src="js/scrambler-ui.js?v=13"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

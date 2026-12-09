@@ -2679,3 +2679,13 @@ h3 {
 .scr-switch[aria-checked="true"] .scr-toggle::after { left: 23px; }
 .scr-sheet-done { width: 100%; min-height: 48px; margin-top: 1rem; }
 .scr-sheet-sub { font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.2rem; }
+
+/* v2.14: sesja w menu ⋯, rekord w tabeli, bez ao5/ao12 pod timerem */
+#scrambler-screen .scr-aos { display: none; }
+#scrambler-screen .scr-session-row { display: flex; align-items: center; gap: 0.5rem; position: relative; }
+#scrambler-screen .scr-session-row .scr-summary { flex: 1; min-width: 0; text-align: left; font-size: 0.95rem; padding: 0; }
+.scr-sname { color: var(--text-secondary); }
+#scrambler-screen .scr-session-menu { min-width: 15rem; padding: 0; }
+.scr-session-pick { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.6rem; font-size: 0.8rem; color: var(--text-secondary); border-bottom: 1px solid rgba(127, 127, 127, 0.2); }
+.scr-session-pick .scr-session { width: 100%; }
+#scrambler-screen .scr-stats td.pb { color: var(--success); font-weight: 700; }
