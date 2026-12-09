@@ -59,6 +59,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v2.12 (2026-12-09)
+- Scrambler: nagłówki kolumn (#, czas, ao5, ao12) widoczne także w zwiniętych statystykach
+
 ### v2.11 (2026-12-09)
 - Scrambler: prostszy ekran — ustawienia w panelu od dołu (pasek u góry / ⚙), strzałki ‹ › przy scramblu, statystyki zwinięte do jednej linii (rozwijane „więcej”)
 

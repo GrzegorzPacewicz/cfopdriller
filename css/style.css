@@ -2648,11 +2648,9 @@ h3 {
 #scrambler-screen .scr-summary { text-align: left; font-size: 0.95rem; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scr-more { color: var(--accent); font-size: 0.95rem; white-space: nowrap; }
 .scr-extra { display: none; }
-#scrambler-screen .scr-list-scroll { max-height: 88px; overflow: hidden; flex: none; }
-#scrambler-screen .scr-times thead { display: none; }
+#scrambler-screen .scr-list-scroll { max-height: 120px; overflow: hidden; flex: none; }
 #scrambler-screen .scr-bottom.open .scr-extra { display: block; }
 #scrambler-screen .scr-bottom.open .scr-list-scroll { max-height: 34vh; overflow-y: auto; }
-#scrambler-screen .scr-bottom.open .scr-times thead { display: table-header-group; }
 #scrambler-screen .scr-stats { width: 100%; margin: 0.3rem 0; }
 #scrambler-screen .scr-session-row { margin-bottom: 0.2rem; }
 #scrambler-screen .scr-session { min-height: 44px; font-size: 16px; }
