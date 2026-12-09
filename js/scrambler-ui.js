@@ -128,13 +128,6 @@ const Scr = (() => {
     function openSheet() { if (!busy()) el('scr-sheet').classList.add('active'); }
     function closeSheet() { el('scr-sheet').classList.remove('active'); }
 
-    function toggleStats(force) {
-        const open = force === undefined ? !el('scr-bottom').classList.contains('open') : force;
-        el('scr-bottom').classList.toggle('open', open);
-        el('scr-expand').setAttribute('aria-expanded', String(open));
-        el('scr-more').textContent = open ? '▾ mniej' : '▴ więcej';
-        if (!open) el('scr-session-menu').classList.add('hidden');
-    }
 
     function setTimerText(t, cls = '') {
         const timer = el('scr-timer');
@@ -431,9 +424,7 @@ const Scr = (() => {
             rows.map(([name]) => `<tr><th>${name}</th><td>${fmtT(series[name][last])}</td><td>${fmtT(bestOf(series[name]))}</td></tr>`).join('') +
             '</tbody>';
         const dnfs = times.filter(t => t === Infinity).length;
-        const sess = await getSession(sessionId);
-        const sname = sess ? sess.name : '';
-        el('scr-summary').innerHTML = `${sname ? sname + ' · ' : ''}<strong>${times.length}</strong> ułożeń · śr. <strong>${fmtT(meanOk(times))}</strong>` +
+        el('scr-summary').innerHTML = `Ułożenia: <strong>${times.length}</strong> · śr. <strong>${fmtT(meanOk(times))}</strong>` +
             (dnfs ? ` · ✓ ${successRate(times)}` : '');
         const best = bestOf(times);
         el('scr-times').innerHTML = solves.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => `
@@ -516,7 +507,6 @@ const Scr = (() => {
         el('scr-sheet').addEventListener('click', e => {
             if (e.target.id === 'scr-sheet' || e.target.closest('[data-close]')) closeSheet();
         });
-        el('scr-expand').addEventListener('click', () => toggleStats());
         el('btn-scr-prev').addEventListener('click', () => { if (!busy()) prevScramble(); });
         el('scr-times').addEventListener('click', e => {
             const row = e.target.closest('.scr-row');

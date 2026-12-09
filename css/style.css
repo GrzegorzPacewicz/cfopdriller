@@ -2633,26 +2633,19 @@ h3 {
 #scrambler-screen .scr-hint { margin-top: 0.4rem; font-size: 0.85rem; color: var(--text-secondary); text-align: center; }
 #scrambler-screen.focus .scr-hint { visibility: hidden; }
 
-/* Statystyki: domyślnie jedna linia + 2 ostatnie czasy; po rozwinięciu pełne */
+/* Statystyki jak w csTimerze: sesja u góry, tabela z lewej, lista czasów z prawej */
 #scrambler-screen .scr-bottom {
-    display: flex; flex-direction: column; gap: 0.3rem;
-    height: auto; max-height: none; padding: 0.4rem 0.75rem 0.5rem;
+    display: flex; flex-direction: column; gap: 0.35rem;
+    height: auto; max-height: none; padding: 0.5rem 0.6rem;
     border-radius: 1rem;
 }
-.scr-handle {
-    display: flex; flex-direction: column; align-items: stretch; gap: 0.35rem;
-    background: none; border: none; color: inherit; cursor: pointer; min-height: 44px; padding: 0.2rem 0;
-}
-.scr-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--text-secondary); opacity: 0.4; align-self: center; }
-.scr-handle-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-#scrambler-screen .scr-summary { text-align: left; font-size: 0.95rem; padding: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.scr-more { color: var(--accent); font-size: 0.95rem; white-space: nowrap; }
-.scr-extra { display: none; }
-#scrambler-screen .scr-list-scroll { max-height: 120px; overflow: hidden; flex: none; }
-#scrambler-screen .scr-bottom.open .scr-extra { display: block; }
-#scrambler-screen .scr-bottom.open .scr-list-scroll { max-height: 34vh; overflow-y: auto; }
-#scrambler-screen .scr-stats { width: 100%; margin: 0.3rem 0; }
-#scrambler-screen .scr-session-row { margin-bottom: 0.2rem; }
+.scr-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; align-items: start; }
+#scrambler-screen .scr-stats { width: auto; margin: 0; }
+#scrambler-screen .scr-stats td, #scrambler-screen .scr-stats th { padding: 0.25rem 0.45rem; }
+#scrambler-screen .scr-summary { text-align: center; font-size: 0.9rem; padding: 0 0 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#scrambler-screen .scr-list-scroll { max-height: 150px; overflow-y: auto; }
+#scrambler-screen .scr-times td { height: 40px; }
+#scrambler-screen .scr-session-row { margin: 0; }
 #scrambler-screen .scr-session { min-height: 44px; font-size: 16px; }
 
 /* Panel ustawień od dołu */
