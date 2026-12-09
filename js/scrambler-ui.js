@@ -96,26 +96,44 @@ const Scr = (() => {
 
     function renderControls() {
         const V = Scrambler.VARIANTS;
-        document.querySelectorAll('#scr-mode [data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === mode()));
-        el('scr-variant').innerHTML = Object.keys(V).filter(k => V[k].mode === mode())
-            .map(k => `<button type="button" data-variant="${k}" class="${k === variant() ? 'active' : ''}">${V[k].short}</button>`).join('');
+        const row = m => `<div class="scr-sheet-sub">${m === 'cross' ? 'Pełny scramble — układasz krzyż' : 'Krzyż ułożony'}</div><div class="segmented">` + Object.keys(V).filter(k => V[k].mode === m)
+            .map(k => `<button type="button" data-variant="${k}" class="${k === variant() ? 'active' : ''}">${m === 'f2l' && k === 'cross' ? 'F2L' : V[k].short}</button>`).join('') + '</div>';
+        el('scr-variant').innerHTML = row('cross') + row('f2l');
+        const cross = mode() === 'cross';
         const lens = Scrambler.LENGTHS[lenKind()];
-        el('scr-len').classList.toggle('hidden', mode() !== 'cross');
+        el('scr-len').classList.toggle('hidden', !cross);
+        el('scr-len-label').textContent = lenKind() === 'xcross' ? 'Długość XCrossa' : 'Długość krzyża';
         el('scr-len-opts').innerHTML = [0, ...lens].map((n, i) =>
             `<button type="button" data-len="${n}" class="${n === want() ? 'active' : ''}">${n === 0 ? 'Losowa' : i === 1 ? `≤${n}` : n}</button>`).join('');
-        el('scr-solwhen').classList.toggle('hidden', mode() !== 'cross');
-        el('scr-kind').classList.toggle('hidden', mode() !== 'cross');
+        el('scr-kind').classList.toggle('hidden', !cross);
         document.querySelectorAll('#scr-kind-opts [data-short]').forEach(b => b.classList.toggle('active', (b.dataset.short === 'on') === shortOn()));
-        el('scr-solwhen').textContent = `Rozw.: ${solBefore() ? 'przed' : 'po'}`;
-        el('scr-solwhen').title = 'Optymalne rozwiązanie: przed ułożeniem albo po';
-        document.querySelectorAll('#scr-variant [data-variant]').forEach(b =>
-            b.classList.toggle('active', b.dataset.variant === variant()));
-        el('scr-inspection').classList.toggle('active', inspectionOn());
-        el('scr-inspection').textContent = `Insp.: ${inspectionOn() ? 'wł.' : 'wył.'}`;
-        el('scr-inspection').title = 'Inspekcja 15 s';
+        const fromF2L = variant() === 'xc' || variant() === 'cf';
+        el('scr-kind-note').textContent = shortOn() ? `Krótki: zaczynasz od ułożonego ${fromF2L ? 'F2L' : 'krzyża'}` : 'Pełny: zaczynasz od ułożonej kostki';
+        el('scr-solwhen').classList.toggle('hidden', !cross);
+        el('scr-solwhen').setAttribute('aria-checked', String(solBefore()));
+        el('scr-inspection').setAttribute('aria-checked', String(inspectionOn()));
+        el('btn-scr-net').setAttribute('aria-checked', String(netOn()));
         el('scr-net').classList.toggle('hidden', !netOn());
-        el('scr-bottom').classList.toggle('net-on', netOn());
-        el('btn-scr-net').classList.toggle('active', netOn());
+        // pasek u góry: co jest ustawione
+        const parts = [cross ? V[variant()].short : (variant() === 'cross' ? 'F2L' : V[variant()].short)];
+        if (!cross) parts.push('krzyż ułożony');
+        if (cross) {
+            parts.push(shortOn() ? 'krótki' : 'pełny');
+            const w = want();
+            parts.push(w === 0 ? 'losowa' : w === lens[0] ? `≤${w}` : `${w} ruchów`);
+        }
+        el('scr-pill-text').innerHTML = `<b>${parts[0]}</b>` + parts.slice(1).map(x => ` · ${x}`).join('');
+    }
+
+    function openSheet() { if (!busy()) el('scr-sheet').classList.add('active'); }
+    function closeSheet() { el('scr-sheet').classList.remove('active'); }
+
+    function toggleStats(force) {
+        const open = force === undefined ? !el('scr-bottom').classList.contains('open') : force;
+        el('scr-bottom').classList.toggle('open', open);
+        el('scr-expand').setAttribute('aria-expanded', String(open));
+        el('scr-more').textContent = open ? '▾ mniej' : '▴ więcej';
+        if (!open) el('scr-session-menu').classList.add('hidden');
     }
 
     function setTimerText(t, cls = '') {
@@ -413,8 +431,10 @@ const Scr = (() => {
             rows.map(([name]) => `<tr><th>${name}</th><td>${fmtT(series[name][last])}</td><td>${fmtT(bestOf(series[name]))}</td></tr>`).join('') +
             '</tbody>';
         const dnfs = times.filter(t => t === Infinity).length;
-        el('scr-summary').innerHTML = `Ułożenia: <strong>${times.length}</strong> · śr. <strong>${fmtT(meanOk(times))}</strong>` +
-            (dnfs ? ` · <span title="skuteczność">✓ ${successRate(times)}</span>` : '');
+        const sess = await getSession(sessionId);
+        const sname = sess ? sess.name : '';
+        el('scr-summary').innerHTML = `${sname ? sname + ' · ' : ''}<strong>${times.length}</strong> ułożeń · śr. <strong>${fmtT(meanOk(times))}</strong>` +
+            (dnfs ? ` · ✓ ${successRate(times)}` : '');
         const best = bestOf(times);
         el('scr-times').innerHTML = solves.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => `
             <tr class="scr-row ${times[i] === best ? 'best' : ''} ${x.penalty === 'dnf' ? 'dnf' : ''}" data-id="${x.id}">
@@ -435,13 +455,6 @@ const Scr = (() => {
             restartScrambles();
             resolveSession(variant()).then(renderStats);
         };
-        el('scr-mode').addEventListener('click', e => {
-            const b = e.target.closest('[data-mode]');
-            if (!b || busy() || b.dataset.mode === mode()) return;
-            const m = b.dataset.mode;
-            const saved = localStorage.getItem(`scrVariant:${m}`);
-            switchVariant(saved && Scrambler.VARIANTS[saved]?.mode === m ? saved : m === 'cross' ? 'c0' : 'cross');
-        });
         el('scr-variant').addEventListener('click', e => {
             const b = e.target.closest('[data-variant]');
             if (!b || busy() || b.dataset.variant === variant()) return;
@@ -498,6 +511,12 @@ const Scr = (() => {
             localStorage.setItem('scrNet', netOn() ? 'off' : 'on');
             renderControls();
         });
+        el('btn-scr-pill').addEventListener('click', openSheet);
+        el('btn-scr-settings').addEventListener('click', openSheet);
+        el('scr-sheet').addEventListener('click', e => {
+            if (e.target.id === 'scr-sheet' || e.target.closest('[data-close]')) closeSheet();
+        });
+        el('scr-expand').addEventListener('click', () => toggleStats());
         el('btn-scr-prev').addEventListener('click', () => { if (!busy()) prevScramble(); });
         el('scr-times').addEventListener('click', e => {
             const row = e.target.closest('.scr-row');

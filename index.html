@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=16" />
+    <link rel="stylesheet" href="css/style.css?v=17" />
   </head>
   <body>
     <div id="app">
@@ -43,7 +43,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v2.10 | 2026-12-08</div>
+          <div>v2.11 | 2026-12-09</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -59,44 +59,24 @@
       <!-- Scrambler (Cross / F2L) -->
       <div id="scrambler-screen" class="screen">
         <div class="scr-top">
-          <button id="btn-scr-back" class="btn btn-small btn-secondary">← Menu</button>
-          <div class="segmented scr-mode" id="scr-mode">
-            <button type="button" data-mode="cross">Cross</button>
-            <button type="button" data-mode="f2l">F2L</button>
-          </div>
-          <div class="segmented scr-variant" id="scr-variant" aria-label="Wariant"></div>
-          <div class="scr-len" id="scr-kind">
-            <span class="scr-len-label">Scramble</span>
-            <div class="segmented" id="scr-kind-opts" aria-label="Rodzaj scramble'a">
-              <button type="button" data-short="on">Krótki</button>
-              <button type="button" data-short="off">Pełny</button>
-            </div>
-          </div>
-          <div class="scr-len" id="scr-len">
-            <span class="scr-len-label">Długość</span>
-            <div class="segmented" id="scr-len-opts" aria-label="Długość optymalnego rozwiązania"></div>
-          </div>
+          <button id="btn-scr-back" class="scr-icon" aria-label="Menu" title="Menu">←</button>
+          <button id="btn-scr-pill" class="scr-pill" aria-label="Ustawienia ćwiczenia"><span id="scr-pill-text"></span><span class="scr-pill-caret" aria-hidden="true">▾</span></button>
+          <button id="btn-scr-settings" class="scr-icon" aria-label="Ustawienia" title="Ustawienia">⚙</button>
         </div>
         <div class="scr-body">
-          <div class="scr-nav">
-            <button id="btn-scr-prev" class="scr-link">← Poprzedni</button>
-            <button id="btn-scr-next" class="scr-link">Następny →</button>
+          <div class="scr-scramble-row">
+            <button id="btn-scr-prev" class="scr-arrow" aria-label="Poprzedni scramble">‹</button>
+            <div id="scr-scramble" class="scr-scramble"></div>
+            <button id="btn-scr-next" class="scr-arrow" aria-label="Następny scramble">›</button>
           </div>
-          <div id="scr-scramble" class="scr-scramble"></div>
           <div id="scr-solution" class="scr-solution"></div>
-          <div class="scr-sub">
-            <span id="scr-hint" class="scr-hint"></span>
-            <span class="scr-actions">
-              <button id="scr-solwhen" class="scr-link"></button>
-              <button id="scr-inspection" class="scr-link"></button>
-              <button id="btn-scr-net" class="scr-link">Scramble</button>
-            </span>
-          </div>
+          <div id="scr-net" class="scr-net hidden"></div>
         </div>
         <div id="scr-tap" class="scr-tap">
           <div id="scr-timer" class="scr-timer">0.00</div>
           <div id="scr-delta" class="scr-delta"></div>
           <div id="scr-aos" class="scr-aos"></div>
+          <div id="scr-hint" class="scr-hint"></div>
         </div>
         <div id="scr-penalty" class="scr-penalty hidden" role="group" aria-label="Kara dla ostatniego ułożenia">
           <button type="button" data-pen="0">OK</button>
@@ -104,12 +84,14 @@
           <button type="button" data-pen="dnf">DNF</button>
         </div>
         <div class="scr-bottom" id="scr-bottom">
-          <div id="scr-net" class="scr-net hidden"></div>
-          <table id="scr-stats" class="scr-stats"></table>
-          <div class="scr-list">
+          <button type="button" class="scr-handle" id="scr-expand" aria-expanded="false">
+            <span class="scr-grip" aria-hidden="true"></span>
+            <span class="scr-handle-row"><span id="scr-summary" class="scr-summary"></span><span class="scr-more" id="scr-more">▴ więcej</span></span>
+          </button>
+          <div class="scr-extra">
             <div class="scr-session-row">
               <select id="scr-session" class="scr-session" aria-label="Sesja"></select>
-              <button id="btn-scr-session" class="scr-link" aria-label="Opcje sesji">⋯</button>
+              <button id="btn-scr-session" class="scr-icon" aria-label="Opcje sesji">⋯</button>
               <div id="scr-session-menu" class="scr-session-menu hidden">
                 <button data-action="new">Nowa sesja</button>
                 <button data-action="rename">Zmień nazwę</button>
@@ -117,13 +99,42 @@
                 <button data-action="remove" class="danger">Usuń sesję</button>
               </div>
             </div>
-            <div id="scr-summary" class="scr-summary"></div>
-            <div class="scr-list-scroll">
-              <table class="scr-times">
-                <thead><tr><th>#</th><th>czas</th><th>ao5</th><th>ao12</th></tr></thead>
-                <tbody id="scr-times"></tbody>
-              </table>
+            <table id="scr-stats" class="scr-stats"></table>
+          </div>
+          <div class="scr-list-scroll">
+            <table class="scr-times">
+              <thead><tr><th>#</th><th>czas</th><th>ao5</th><th>ao12</th></tr></thead>
+              <tbody id="scr-times"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Ustawienia ćwiczenia (panel od dołu) -->
+        <div id="scr-sheet" class="scr-sheet-wrap" role="dialog" aria-modal="true" aria-labelledby="scr-sheet-title">
+          <div class="scr-sheet">
+            <div class="scr-sheet-head">
+              <h3 id="scr-sheet-title">Ćwiczenie</h3>
+              <button type="button" class="scr-icon" data-close aria-label="Zamknij">✕</button>
             </div>
+            <div class="scr-sheet-label">Co ćwiczysz</div>
+            <div id="scr-variant" class="scr-variants"></div>
+            <div id="scr-kind">
+              <div class="scr-sheet-label">Scramble</div>
+              <div class="segmented" id="scr-kind-opts" aria-label="Rodzaj scramble'a">
+                <button type="button" data-short="on">Krótki</button>
+                <button type="button" data-short="off">Pełny</button>
+              </div>
+              <div class="scr-sheet-note" id="scr-kind-note"></div>
+            </div>
+            <div id="scr-len">
+              <div class="scr-sheet-label" id="scr-len-label">Długość krzyża</div>
+              <div class="segmented" id="scr-len-opts" aria-label="Długość optymalnego rozwiązania"></div>
+            </div>
+            <div class="scr-sheet-label">Opcje</div>
+            <button type="button" class="scr-switch" id="scr-solwhen" role="switch">Pokazuj rozwiązanie przed ułożeniem<span class="scr-toggle" aria-hidden="true"></span></button>
+            <button type="button" class="scr-switch" id="scr-inspection" role="switch">Inspekcja 15 s<span class="scr-toggle" aria-hidden="true"></span></button>
+            <button type="button" class="scr-switch" id="btn-scr-net" role="switch">Obrazek kostki po scramblu<span class="scr-toggle" aria-hidden="true"></span></button>
+            <button type="button" class="btn btn-primary scr-sheet-done" data-close>Gotowe</button>
           </div>
         </div>
       </div>
@@ -417,7 +428,7 @@
           </section>
           <section>
             <h4>Scrambler</h4>
-            <p>Losowe stany jak w csTimerze (solver min2phase). Dwa tryby:</p>
+            <p>Losowe stany jak w csTimerze (solver min2phase). Pasek u góry pokazuje, co ćwiczysz — dotknij go (albo ⚙), żeby zmienić wariant, rodzaj scramble’a, długość i opcje (rozwiązanie przed ułożeniem, inspekcja, obrazek kostki). Strzałki ‹ › przy scramblu — poprzedni / następny. Statystyki na dole są zwinięte do jednej linii; „więcej” pokazuje pełną tabelę, sesje i listę czasów.</p>
             <p><strong>Cross</strong> — pełny scramble, krzyż do ułożenia. Warianty mówią, kiedy zatrzymać czas: <strong>Krzyż</strong>, <strong>+1 para</strong> (krzyż, potem pierwsza para), <strong>XCross</strong> (krzyż od razu z parą), <strong>Cały F2L</strong>.
               <strong>Długość</strong> — długość optymalnego krzyża (w XCross: optymalnego XCrossa); pierwsza liczba oznacza „ta lub krótsza”.
               <strong>Scramble: krótki</strong> (domyślnie) — miesza tylko to, co trzeba: w Krzyżu i +1 para zaczynasz od ułożonego krzyża (6–14 ruchów), w XCross i Całym F2L od ułożonego F2L (13–16 ruchów; po XCrossie dokończ F2L). <strong>Pełny</strong> — zwykły scramble z ułożonej kostki.
@@ -449,7 +460,7 @@
     <script src="js/lib/min2phase.js?v=1"></script>
     <script src="js/scrambler.js?v=3"></script>
     <script src="js/app.js?v=7"></script>
-    <script src="js/scrambler-ui.js?v=10"></script>
+    <script src="js/scrambler-ui.js?v=11"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

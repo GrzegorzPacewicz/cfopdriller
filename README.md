@@ -59,6 +59,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v2.11 (2026-12-09)
+- Scrambler: prostszy ekran — ustawienia w panelu od dołu (pasek u góry / ⚙), strzałki ‹ › przy scramblu, statystyki zwinięte do jednej linii (rozwijane „więcej”)
+
 ### v2.10 (2026-12-08)
 - Scrambler Cross: krótki scramble (domyślnie) — od ułożonego krzyża (Krzyż, +1 para) albo od ułożonego F2L (XCross, Cały F2L); przełącznik Krótki / Pełny; obrazek pokazuje tylko znane elementy
 
