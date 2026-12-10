@@ -61,6 +61,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v3.3 (2026-12-10)
+- Rozpoznawanie: tryb ciągły (bez końca, pomyłki wracają po kilku przypadkach), przycisk Zakończ, podsumowanie zgrupowane po przypadkach
+
 ### v3.2 (2026-12-10)
 - Rozpoznawanie: wynik i podsumowanie w formacie „grupa · nazwa” (np. „U · Szachownica”)
 

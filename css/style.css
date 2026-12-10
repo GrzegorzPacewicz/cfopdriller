@@ -2715,3 +2715,6 @@ h3 {
 .recog-backbtn { color: var(--accent); }
 #recog-next { min-height: 48px; min-width: 160px; }
 .btn-recog { width: 100%; margin-top: 0.5rem; min-height: 48px; }
+.recog-bar { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.recog-bar .segmented button { min-height: 44px; padding: 0 1rem; }
+#recog-stop { min-height: 44px; }

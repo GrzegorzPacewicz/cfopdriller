@@ -11,24 +11,46 @@ const Recog = (() => {
         $('recog-cn').setAttribute('aria-checked', String(cnOn()));
         $('recog-cn').textContent = `Kolory: ${cnOn() ? 'losowe' : 'stałe'}`;
     }
+    const contOn = () => localStorage.getItem('recogMode') === 'cont';
+    function renderMode() {
+        document.querySelectorAll('#recog-mode [data-mode]').forEach(b => b.classList.toggle('active', (b.dataset.mode === 'cont') === contOn()));
+    }
+    // Tryb ciągły: losowo bez powtórzenia pod rząd; pomyłka wraca po kilku przypadkach
+    function pickNext() {
+        const due = run.retry.findIndex(x => x.at <= run.i);
+        if (due >= 0) return run.retry.splice(due, 1)[0].c;
+        const last = run.queue[run.queue.length - 1];
+        const pool = run.cases.filter(c => !last || c.id !== last.id);
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
     const groupsOf = cases => [...new Set(cases.map(c => c.group || ''))];
     const topView = set => set === 'pll' || set === 'oll' || set === 'cll';
 
     function start(cases) {
         if (cases.length < 2) { alert('Wybierz przynajmniej dwa przypadki'); return; }
-        run = { cases, queue: Game.prototype.shuffle([...cases]), i: 0, results: [] };
+        newRun(cases, cases);
         showScreen('recog-screen');
         renderCN();
+        renderMode();
         next();
     }
 
+    function newRun(all, cases) {
+        run = { cases: all, queue: contOn() ? [] : Game.prototype.shuffle([...cases]), i: 0, results: [], retry: [], cont: contOn() };
+    }
+
     function next() {
+        if (run.cont && run.i >= run.queue.length) run.queue.push(pickNext());
         if (run.i >= run.queue.length) { summary(); return; }
         const c = run.queue[run.i];
         run.auf = topView(c.set) ? Math.floor(Math.random() * 4) : 0;
         run.group = null;
         run.answered = false;
-        $('recog-progress').textContent = `${run.i + 1}/${run.queue.length}`;
+        if (run.cont) {
+            const n = run.results.length, ok = run.results.filter(x => x.ok).length;
+            $('recog-progress').textContent = n ? `${n} · ✓ ${Math.round(100 * ok / n)}%` : '∞';
+        } else $('recog-progress').textContent = `${run.i + 1}/${run.queue.length}`;
+        $('recog-stop').classList.remove('hidden');
         const svg = caseSVG(c, run.auf, 260);
         $('recog-case').innerHTML = cnOn() ? Cube.recolor(svg, Cube.randomColorMap()) : svg;
         $('recog-feedback').innerHTML = '';
@@ -72,6 +94,7 @@ const Recog = (() => {
             c.recog = rec;
             await updateCase(c.id, { recog: rec });
         } catch (e) { /* zapis niekrytyczny */ }
+        if (!ok && run.cont) run.retry.push({ c, at: run.i + 3 + Math.floor(Math.random() * 3) });
         run.i++;
         if (ok) setTimeout(() => { if (run && run.answered && $('recog-screen').classList.contains('active')) next(); }, 700);
         else $('recog-next').classList.remove('hidden');
@@ -81,18 +104,32 @@ const Recog = (() => {
         const r = run.results;
         const okList = r.filter(x => x.ok);
         const mean = okList.length ? okList.reduce((a, x) => a + x.t, 0) / okList.length : NaN;
+        // pomyłki i czasy zgrupowane po przypadku
+        const byCase = new Map();
+        for (const x of r) {
+            const e = byCase.get(x.c.id) || { c: x.c, n: 0, bad: 0, picks: new Map(), times: [] };
+            e.n++;
+            if (x.ok) e.times.push(x.t);
+            else { e.bad++; const k = x.picked ? label(x.picked) : '?'; e.picks.set(k, (e.picks.get(k) || 0) + 1); }
+            byCase.set(x.c.id, e);
+        }
+        const wrongCases = [...byCase.values()].filter(e => e.bad).sort((a, b) => b.bad - a.bad);
         const wrong = r.filter(x => !x.ok);
-        const slow = okList.slice().sort((a, b) => b.t - a.t).slice(0, 5);
+        const slow = [...byCase.values()].filter(e => e.times.length)
+            .map(e => ({ c: e.c, t: e.times.reduce((p, q) => p + q, 0) / e.times.length }))
+            .sort((a, b) => b.t - a.t).slice(0, 5);
         $('recog-case').innerHTML = '';
         $('recog-choices').innerHTML = '';
         $('recog-next').classList.add('hidden');
         $('recog-progress').textContent = 'Podsumowanie';
+        $('recog-stop').classList.add('hidden');
+        if (!r.length) { $('recog-feedback').className = 'recog-feedback summary'; $('recog-feedback').innerHTML = '<div class="recog-sum-actions"><button type="button" class="btn btn-primary" data-act="again">Jeszcze raz</button><button type="button" class="btn btn-secondary" data-act="back">Wróć</button></div>'; run.finished = true; return; }
         const fb = $('recog-feedback');
         fb.className = 'recog-feedback summary';
         fb.innerHTML = `
             <div class="recog-sum-row"><span>Trafione</span><strong>${okList.length}/${r.length} (${Math.round(100 * okList.length / r.length)}%)</strong></div>
             <div class="recog-sum-row"><span>Śr. czas rozpoznania</span><strong>${isNaN(mean) ? '-' : mean.toFixed(2) + ' s'}</strong></div>
-            ${wrong.length ? `<h4>Pomyłki</h4>${wrong.map(x => `<div class="recog-sum-item">${caseThumb(x.c, 40)}<span>${escapeHtml(label(x.c))}</span><span class="muted">→ ${escapeHtml(x.picked ? label(x.picked) : '?')}</span></div>`).join('')}` : ''}
+            ${wrongCases.length ? `<h4>Pomyłki</h4>${wrongCases.map(e => `<div class="recog-sum-item">${caseThumb(e.c, 40)}<span>${escapeHtml(label(e.c))}${e.bad > 1 ? ` ×${e.bad}` : ''}</span><span class="muted">→ ${[...e.picks.keys()].map(escapeHtml).join(', ')}</span></div>`).join('')}` : ''}
             ${slow.length ? `<h4>Najwolniej rozpoznane</h4>${slow.map(x => `<div class="recog-sum-item">${caseThumb(x.c, 40)}<span>${escapeHtml(label(x.c))}</span><span class="muted">${x.t.toFixed(2)} s</span></div>`).join('')}` : ''}
             <div class="recog-sum-actions">
                 ${wrong.length ? '<button type="button" class="btn btn-primary" data-act="wrong">Powtórz pomyłki</button>' : ''}
@@ -123,11 +160,21 @@ const Recog = (() => {
             const act = b.dataset.act;
             if (act === 'back') { exit(); return; }
             const cases = act === 'wrong' ? [...new Map(run.results.filter(x => !x.ok).map(x => [x.c.id, x.c])).values()] : run.cases;
-            const all = run.cases;
-            run = { cases: all, queue: Game.prototype.shuffle([...cases]), i: 0, results: [] };
+            newRun(run.cases, cases);
+            if (act === 'wrong' && run.cont) run.cases = cases;   // ciągły: tylko pomylone
             next();
         });
         $('btn-recog-back').addEventListener('click', exit);
+        $('recog-stop').addEventListener('click', () => { if (run && !run.finished) summary(); });
+        $('recog-mode').addEventListener('click', e => {
+            const b = e.target.closest('[data-mode]');
+            if (!b || !run) return;
+            localStorage.setItem('recogMode', b.dataset.mode);
+            renderMode();
+            const all = run.cases;
+            newRun(all, all);
+            next();
+        });
         $('recog-cn').addEventListener('click', () => {
             localStorage.setItem('recogCN', cnOn() ? 'off' : 'on');
             renderCN();
