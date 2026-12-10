@@ -4,6 +4,8 @@ const Recog = (() => {
     const $ = id => document.getElementById(id);
     let run = null;   // {cases, queue, i, t0, group, results:[{c, t, ok, picked}], auf}
 
+    // „grupa nazwa”; bez powtórzenia, gdy nazwa zaczyna się od grupy
+    const label = c => (c.group && !c.name.toLowerCase().startsWith(c.group.toLowerCase()) ? `${c.group} · ${c.name}` : c.name);
     const cnOn = () => localStorage.getItem('recogCN') === 'on';
     function renderCN() {
         $('recog-cn').setAttribute('aria-checked', String(cnOn()));
@@ -62,8 +64,8 @@ const Recog = (() => {
         const fb = $('recog-feedback');
         fb.className = `recog-feedback ${ok ? 'ok' : 'bad'}`;
         fb.innerHTML = ok
-            ? `✓ ${escapeHtml(c.name)} · ${t.toFixed(2)} s`
-            : `✗ To był: <strong>${escapeHtml(c.name)}</strong>${picked ? ` (wybrano: ${escapeHtml(picked.name)})` : ''}<div class="recog-alg">${escapeHtml(c.alg)}</div>`;
+            ? `✓ ${escapeHtml(label(c))} · ${t.toFixed(2)} s`
+            : `✗ To był: <strong>${escapeHtml(label(c))}</strong>${picked ? ` (wybrano: ${escapeHtml(label(picked))})` : ''}<div class="recog-alg">${escapeHtml(c.alg)}</div>`;
         $('recog-choices').innerHTML = '';
         try {
             const rec = (c.recog || []).concat({ t: Number(t.toFixed(3)), ok, d: Date.now() }).slice(-50);
@@ -90,8 +92,8 @@ const Recog = (() => {
         fb.innerHTML = `
             <div class="recog-sum-row"><span>Trafione</span><strong>${okList.length}/${r.length} (${Math.round(100 * okList.length / r.length)}%)</strong></div>
             <div class="recog-sum-row"><span>Śr. czas rozpoznania</span><strong>${isNaN(mean) ? '-' : mean.toFixed(2) + ' s'}</strong></div>
-            ${wrong.length ? `<h4>Pomyłki</h4>${wrong.map(x => `<div class="recog-sum-item">${caseThumb(x.c, 40)}<span>${escapeHtml(x.c.name)}</span><span class="muted">→ ${escapeHtml(x.picked ? x.picked.name : '?')}</span></div>`).join('')}` : ''}
-            ${slow.length ? `<h4>Najwolniej rozpoznane</h4>${slow.map(x => `<div class="recog-sum-item">${caseThumb(x.c, 40)}<span>${escapeHtml(x.c.name)}</span><span class="muted">${x.t.toFixed(2)} s</span></div>`).join('')}` : ''}
+            ${wrong.length ? `<h4>Pomyłki</h4>${wrong.map(x => `<div class="recog-sum-item">${caseThumb(x.c, 40)}<span>${escapeHtml(label(x.c))}</span><span class="muted">→ ${escapeHtml(x.picked ? label(x.picked) : '?')}</span></div>`).join('')}` : ''}
+            ${slow.length ? `<h4>Najwolniej rozpoznane</h4>${slow.map(x => `<div class="recog-sum-item">${caseThumb(x.c, 40)}<span>${escapeHtml(label(x.c))}</span><span class="muted">${x.t.toFixed(2)} s</span></div>`).join('')}` : ''}
             <div class="recog-sum-actions">
                 ${wrong.length ? '<button type="button" class="btn btn-primary" data-act="wrong">Powtórz pomyłki</button>' : ''}
                 <button type="button" class="btn btn-primary" data-act="again">Jeszcze raz</button>

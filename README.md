@@ -61,6 +61,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v3.2 (2026-12-10)
+- Rozpoznawanie: wynik i podsumowanie w formacie „grupa · nazwa” (np. „U · Szachownica”)
+
 ### v3.1 (2026-12-10)
 - Rozpoznawanie: color neutral — przełącznik „Kolory: stałe / losowe” (losowe ułożenie kolorów zgodne z obrotem kostki)
 
