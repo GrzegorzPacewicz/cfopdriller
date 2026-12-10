@@ -44,7 +44,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v3.0 | 2026-12-10</div>
+          <div>v3.1 | 2026-12-10</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -255,7 +255,7 @@
         <div class="flashcard-top">
           <button id="btn-recog-back" class="btn btn-small btn-secondary">← Wróć</button>
           <span id="recog-progress"></span>
-          <span></span>
+          <button id="recog-cn" class="btn btn-small btn-secondary" role="switch" title="Color neutral: losowe ułożenie kolorów (jak dowolny kolor na górze)"></button>
         </div>
         <div class="recog-main">
           <div id="recog-case" class="case-image"></div>
@@ -452,7 +452,7 @@
             <h4>CLL 2x2</h4>
             <p>Zestaw <strong>CLL 2x2</strong> (przycisk w menu) — 42 przypadki w grupach H, Pi, U, T, L, Sune, Antisune i PLL. Import: arkusz <code>cll</code> (kolumny jak w OLL/PLL). Obrazek: górna ściana 2x2 z kolorami boków (żółty na górze, pomarańczowy z przodu). Sprawdzane są tylko narożniki: alg musi zostawić pierwszą warstwę, a kostka może być na końcu obrócona. Setup to odwrotność optymalnego rozwiązania (same R, U, F).</p>
             <h4>Rozpoznawanie</h4>
-            <p>Przycisk <strong>Rozpoznawanie</strong> pod Start/Nauka (dla każdego zestawu): widzisz obrazek i jak najszybciej wybierasz grupę, a potem przypadek. Liczy się czas od pokazania obrazka do wyboru. Pomyłka pokazuje poprawny przypadek i alg. Na koniec: trafione, średni czas, pomyłki i najwolniej rozpoznane, z opcją „Powtórz pomyłki”.</p>
+            <p>Przycisk <strong>Rozpoznawanie</strong> pod Start/Nauka (dla każdego zestawu): widzisz obrazek i jak najszybciej wybierasz grupę, a potem przypadek. Liczy się czas od pokazania obrazka do wyboru. Pomyłka pokazuje poprawny przypadek i alg. Na koniec: trafione, średni czas, pomyłki i najwolniej rozpoznane, z opcją „Powtórz pomyłki”. Przełącznik <strong>Kolory: stałe / losowe</strong> (color neutral) — każdy obrazek dostaje losowe ułożenie kolorów, jak przy dowolnym kolorze na górze.</p>
             <h4>Scrambler</h4>
             <p>Losowe stany jak w csTimerze (solver min2phase). Pasek u góry pokazuje, co ćwiczysz — dotknij go (albo ⚙), żeby zmienić wariant, rodzaj scramble’a, długość i opcje (rozwiązanie przed ułożeniem, inspekcja, obrazek kostki). Strzałki ‹ › przy scramblu — poprzedni / następny. Na dole, jak w csTimerze: tabela czas/mo3/ao5/ao12 (obecny i najlepszy; zielony = nowy rekord) i lista czasów. Sesje (zmiana, nowa, nazwa, scalanie, usuwanie) — w menu ⋯.</p>
             <p><strong>Cross</strong> — pełny scramble, krzyż do ułożenia. Warianty mówią, kiedy zatrzymać czas: <strong>Krzyż</strong>, <strong>+1 para</strong> (krzyż, potem pierwsza para), <strong>XCross</strong> (krzyż od razu z parą), <strong>Cały F2L</strong>.
@@ -480,14 +480,14 @@
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="js/cube2.js?v=1"></script>
-  <script src="js/cube.js?v=5"></script>
+  <script src="js/cube.js?v=6"></script>
     <script src="js/db.js?v=5"></script>
     <script src="js/stats.js?v=1"></script>
     <script src="js/import.js?v=5"></script>
     <script src="js/game.js?v=1"></script>
     <script src="js/lib/min2phase.js?v=1"></script>
     <script src="js/scrambler.js?v=4"></script>
-    <script src="js/recog.js?v=1"></script>
+    <script src="js/recog.js?v=2"></script>
   <script src="js/app.js?v=8"></script>
     <script src="js/scrambler-ui.js?v=14"></script>
     <script>

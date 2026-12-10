@@ -61,6 +61,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v3.1 (2026-12-10)
+- Rozpoznawanie: color neutral — przełącznik „Kolory: stałe / losowe” (losowe ułożenie kolorów zgodne z obrotem kostki)
+
 ### v3.0 (2026-12-10)
 - CLL 2x2: nowy zestaw (import arkusza `cll`), obrazki 2x2 z kolorami boków, sprawdzanie algów na narożnikach (dozwolony obrót kostki), setup z optymalnego rozwiązania 2x2
 - Rozpoznawanie: nowy tryb dla każdego zestawu — obrazek, wybór grupy i przypadku na czas, podsumowanie z pomyłkami

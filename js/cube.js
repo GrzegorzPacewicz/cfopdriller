@@ -262,6 +262,22 @@ const Cube = (() => {
     const GREY = '#3A3F4D';
     const colorOf = s => COLORS[key(s.hn)];
 
+    // Color neutral: zamiana kolorów zgodna z obrotem całej kostki (24 możliwości, schemat zawsze poprawny)
+    function randomColorMap() {
+        const r = ROTS24[Math.floor(Math.random() * ROTS24.length)];
+        const st = solved();
+        if (r) apply(st, r);
+        const map = {};
+        for (const c of st) {
+            if (Math.abs(c.p[0]) + Math.abs(c.p[1]) + Math.abs(c.p[2]) !== 1) continue;   // środki
+            map[COLORS[key(c.n)].toLowerCase()] = COLORS[key(c.hn)];
+        }
+        return map;
+    }
+    function recolor(svg, map) {
+        return svg.replace(/#[0-9a-fA-F]{6}\b/g, h => map[h.toLowerCase()] || h);
+    }
+
     function rect(x, y, w, h, rx, fill) {
         const r = Math.min(rx, Math.min(w, h) / 2);
         return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r.toFixed(1)}" fill="${fill}"/>`;
@@ -377,7 +393,7 @@ const Cube = (() => {
         parse, movesToString, invertMoves, apply, solved, clone, normalize,
         caseState, setupFromAlg, setupState, solves, isValidAlg, disturbedSlots,
         mirrorY2, mirrorLR, caseSVG, topSVG, isoSVG, kindOf, slotOfSet, setupWithAuf, AUFS,
-        caseState2, cornersSolved, normalizeD, top2SVG,
+        caseState2, cornersSolved, normalizeD, top2SVG, randomColorMap, recolor,
     };
 })();
 

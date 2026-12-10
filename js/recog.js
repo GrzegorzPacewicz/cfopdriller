@@ -4,6 +4,11 @@ const Recog = (() => {
     const $ = id => document.getElementById(id);
     let run = null;   // {cases, queue, i, t0, group, results:[{c, t, ok, picked}], auf}
 
+    const cnOn = () => localStorage.getItem('recogCN') === 'on';
+    function renderCN() {
+        $('recog-cn').setAttribute('aria-checked', String(cnOn()));
+        $('recog-cn').textContent = `Kolory: ${cnOn() ? 'losowe' : 'stałe'}`;
+    }
     const groupsOf = cases => [...new Set(cases.map(c => c.group || ''))];
     const topView = set => set === 'pll' || set === 'oll' || set === 'cll';
 
@@ -11,6 +16,7 @@ const Recog = (() => {
         if (cases.length < 2) { alert('Wybierz przynajmniej dwa przypadki'); return; }
         run = { cases, queue: Game.prototype.shuffle([...cases]), i: 0, results: [] };
         showScreen('recog-screen');
+        renderCN();
         next();
     }
 
@@ -21,7 +27,8 @@ const Recog = (() => {
         run.group = null;
         run.answered = false;
         $('recog-progress').textContent = `${run.i + 1}/${run.queue.length}`;
-        $('recog-case').innerHTML = caseSVG(c, run.auf, 260);
+        const svg = caseSVG(c, run.auf, 260);
+        $('recog-case').innerHTML = cnOn() ? Cube.recolor(svg, Cube.randomColorMap()) : svg;
         $('recog-feedback').innerHTML = '';
         $('recog-feedback').className = 'recog-feedback';
         $('recog-next').classList.add('hidden');
@@ -119,6 +126,15 @@ const Recog = (() => {
             next();
         });
         $('btn-recog-back').addEventListener('click', exit);
+        $('recog-cn').addEventListener('click', () => {
+            localStorage.setItem('recogCN', cnOn() ? 'off' : 'on');
+            renderCN();
+            if (run && !run.finished && !run.answered) {
+                const c = run.queue[run.i];
+                const svg = caseSVG(c, run.auf, 260);
+                $('recog-case').innerHTML = cnOn() ? Cube.recolor(svg, Cube.randomColorMap()) : svg;
+            }
+        });
     }
 
     return { start, init, stop: () => { run = null; }, active: () => !!run };

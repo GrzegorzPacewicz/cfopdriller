@@ -19,7 +19,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - `js/app.js` — UI, nawigacja (history/Android back), nauka, edycja
 - `js/lib/min2phase.js` — solver (cs0x7f, MIT), używany przez scrambler
 - `js/cube2.js` — 2x2 (moduł `Cube2`): narożniki w konwencji Kociemby, ruchy R/U/F (DBL stały), optymalny solver IDA* (heurystyki: permutacja 5040, orientacja 729), losowy stan, pierwsza warstwa (BFS po DFR/DLF/DRB), `fromStickers` (z modelu Cube)
-- `js/recog.js` — tryb Rozpoznawanie (moduł `Recog`): obrazek → grupa → przypadek na czas; wyniki w polu przypadku `recog` [{t, ok, d}] (max 50)
+- `js/recog.js` — tryb Rozpoznawanie (moduł `Recog`): obrazek → grupa → przypadek na czas; wyniki w polu przypadku `recog` [{t, ok, d}] (max 50); color neutral: `localStorage recogCN`, `Cube.randomColorMap()` (jeden z 24 obrotów) + `Cube.recolor(svg, map)`
 - `js/scrambler.js` — losowy stan (krzyż/sloty ułożone, reszta losowa z zachowaniem parzystości i orientacji), facelety Kociemby, scramble = odwrotność rozwiązania min2phase, siatka SVG (`netSVG`, pokazywana po kliknięciu „Scramble”, `localStorage scrNet`)
 - `js/scrambler-ui.js` — ekran Scramblera (moduł `Scr`): timer przytrzymaj-i-puść, inspekcja, statystyki; IndexedDB store `solves` {id, variant, time, scramble, date, sessionId}, store `sessions` {id, variant, name, created, lastUsed, auto}
 
