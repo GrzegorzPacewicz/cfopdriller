@@ -147,6 +147,14 @@ const Cube = (() => {
 
     // Czy alg rozwiązuje dany stan (z tolerancją AUF przed i — dla PLL — po)
     function solves(state, alg, kind) {
+        if (kind === 'cll') {
+            for (const pre of AUFS) for (const post of AUFS) {
+                const s = clone(state);
+                apply(s, `${pre} ${alg} ${post}`);
+                if (cornersSolved(s)) return true;
+            }
+            return false;
+        }
         for (const pre of AUFS) {
             const s = clone(state);
             if (pre) apply(s, pre);
@@ -170,11 +178,42 @@ const Cube = (() => {
     function kindOf(set) {
         if (set === 'pll') return 'pll';
         if (set === 'oll') return 'oll';
+        if (set === 'cll') return 'cll';
         return 'f2l';
+    }
+
+    // ---------- 2x2 / CLL: liczą się tylko narożniki, kostka może być obrócona ----------
+    const isCorner = s => Math.abs(s.p[0]) + Math.abs(s.p[1]) + Math.abs(s.p[2]) === 3;
+    // Narożniki ułożone względem siebie (każda ściana w jednym kolorze), dowolny obrót całej kostki
+    function cornersSolved(st) {
+        const by = {};
+        for (const s of st) {
+            if (!isCorner(s)) continue;
+            const f = key(s.n);
+            if (!by[f]) by[f] = key(s.hn);
+            else if (by[f] !== key(s.hn)) return false;
+        }
+        return true;
+    }
+    const dCornersHome = st => st.every(s => !isCorner(s) || s.hp[1] !== -1 || atHome(s));
+    // Obraca całą kostkę tak, żeby warstwa D (narożniki) była na miejscu; null, gdy warstwa jest rozbita
+    function normalizeD(st) {
+        for (const r of ROTS24) {
+            const t = clone(st);
+            if (r) apply(t, r);
+            if (dCornersHome(t)) return t;
+        }
+        return null;
+    }
+    function caseState2(alg) {
+        const st = normalizeD(caseState(alg));
+        if (!st) throw new Error('alg rozbija pierwszą warstwę');
+        return st;
     }
 
     // Czy alg w ogóle nie psuje tego, co ma zostać (F2L / dla PLL także orientacja)
     function isValidAlg(alg, kind) {
+        if (kind === 'cll') return !!normalizeD(apply(solved(), alg));
         const s = normalize(apply(solved(), alg));
         if (!f2lSolved(s)) return false;
         if (kind === 'pll') return llOriented(s);
@@ -256,6 +295,27 @@ const Cube = (() => {
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${parts.join('')}</svg>`;
     }
 
+    // Widok z góry 2x2: górna ściana i boczne naklejki narożników (pełne kolory, jak na schematach CLL)
+    function top2SVG(state, size = 200) {
+        const c = size * 0.3, o = size * 0.2, side = c * 0.36, gap = c * 0.08, g = c * 0.1, rx = c * 0.14;
+        const parts = [];
+        for (const s of state) {
+            if (s.p[1] !== 1 || !isCorner(s)) continue;
+            const [x, , z] = s.p;
+            const i = x > 0 ? 1 : 0, j = z > 0 ? 1 : 0;
+            const n = key(s.n);
+            let X, Y, w, h;
+            if (n === '0,1,0') { X = o + i * c; Y = o + j * c; w = h = c; }
+            else if (n === '0,0,1') { X = o + i * c; Y = o + 2 * c + gap; w = c; h = side; }
+            else if (n === '0,0,-1') { X = o + i * c; Y = o - side - gap; w = c; h = side; }
+            else if (n === '1,0,0') { X = o + 2 * c + gap; Y = o + j * c; w = side; h = c; }
+            else if (n === '-1,0,0') { X = o - side - gap; Y = o + j * c; w = side; h = c; }
+            else continue;
+            parts.push(rect(X + g / 2, Y + g / 2, w - g, h - g, rx, colorOf(s)));
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${parts.join('')}</svg>`;
+    }
+
     const SLOT_VIEW = { FR: 'R', FL: 'L', BR: 'R', BL: 'L' };
     const ELEVATION = 22 * Math.PI / 180;   // kąt patrzenia z góry (izometria to ~35°)
 
@@ -301,9 +361,10 @@ const Cube = (() => {
     // Obrazek przypadku; auf = 0..3 obrotów U nałożonych na przypadek
     function caseSVG(caseAlg, set, auf = 0, size = 200) {
         let st;
-        try { st = caseState(caseAlg); } catch (e) { return `<div class="cube-error">${e.message}</div>`; }
-        if (auf) apply(st, AUFS[auf]);
         const kind = kindOf(set);
+        try { st = kind === 'cll' ? caseState2(caseAlg) : caseState(caseAlg); } catch (e) { return `<div class="cube-error">${e.message}</div>`; }
+        if (auf) apply(st, AUFS[auf]);
+        if (kind === 'cll') return top2SVG(st, size);
         if (kind === 'f2l') return isoSVG(st, slotOfSet(set), size);
         return topSVG(st, kind, size);
     }
@@ -316,6 +377,7 @@ const Cube = (() => {
         parse, movesToString, invertMoves, apply, solved, clone, normalize,
         caseState, setupFromAlg, setupState, solves, isValidAlg, disturbedSlots,
         mirrorY2, mirrorLR, caseSVG, topSVG, isoSVG, kindOf, slotOfSet, setupWithAuf, AUFS,
+        caseState2, cornersSolved, normalizeD, top2SVG,
     };
 })();
 

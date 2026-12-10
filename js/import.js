@@ -1,7 +1,7 @@
-// Import z Excela: arkusze pll, oll, f2l_FR, f2l_FL, f2l_BR, f2l_BL oraz rozszerzenia f2l_FR_xxx
+// Import z Excela: arkusze pll, oll, cll, f2l_FR, f2l_FL, f2l_BR, f2l_BL oraz rozszerzenia f2l_FR_xxx
 // Kolumny (wg nagłówka): nazwa | grupa | alg | alt1 | alt2 | ... | setup | uwagi
 
-const SET_RE = /^(pll|oll|f2l_(FR|FL|BR|BL))(_[\w-]+)?$/i;
+const SET_RE = /^(pll|oll|cll|f2l_(FR|FL|BR|BL))(_[\w-]+)?$/i;
 const MIRROR_SET = { f2l_FR: 'f2l_BL', f2l_FL: 'f2l_BR' };
 
 function normalizeSetName(sheetName) {
@@ -14,13 +14,14 @@ function normalizeSetName(sheetName) {
 function setLabel(set) {
     if (set === 'pll') return 'PLL';
     if (set === 'oll') return 'OLL';
+    if (set === 'cll') return 'CLL 2x2';
     const m = /^f2l_(FR|FL|BR|BL)(?:_(.+))?$/.exec(set);
     if (!m) return set;
     return m[2] ? `${m[1]} ${m[2].replace(/_/g, ' ')}` : m[1];
 }
 
 function setSortKey(set) {
-    const order = ['pll', 'oll', 'f2l_FR', 'f2l_FL', 'f2l_BR', 'f2l_BL'];
+    const order = ['pll', 'oll', 'cll', 'f2l_FR', 'f2l_FL', 'f2l_BR', 'f2l_BL'];
     const base = set.replace(/^(f2l_(FR|FL|BR|BL)).*$/, '$1');
     return `${String(order.indexOf(base)).padStart(2, '0')}${set === base ? '' : set}`;
 }
@@ -61,9 +62,10 @@ function buildCase(set, row, order) {
         Cube.parse(row.alg);
         // Dla F2L ten test nie ma sensu (alg na ułożonej kostce zawsze wyciąga parę) — tam sprawdzany jest slot
         if (kind !== 'f2l' && !Cube.isValidAlg(row.alg, kind)) {
+            if (kind === 'cll') return { record: null, warnings: [`${setLabel(set)} ${row.name}: alg rozbija pierwszą warstwę — pominięty`] };
             warnings.push(`${setLabel(set)} ${row.name}: alg psuje F2L — sprawdź zapis`);
         }
-        state = Cube.caseState(row.alg);
+        state = kind === 'cll' ? Cube.caseState2(row.alg) : Cube.caseState(row.alg);
     } catch (e) {
         return { record: null, warnings: [`${setLabel(set)} ${row.name}: ${e.message} — pominięty`] };
     }

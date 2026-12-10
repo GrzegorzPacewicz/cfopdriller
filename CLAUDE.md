@@ -18,6 +18,8 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - `js/game.js` — sesja treningowa (Game)
 - `js/app.js` — UI, nawigacja (history/Android back), nauka, edycja
 - `js/lib/min2phase.js` — solver (cs0x7f, MIT), używany przez scrambler
+- `js/cube2.js` — 2x2 (moduł `Cube2`): narożniki w konwencji Kociemby, ruchy R/U/F (DBL stały), optymalny solver IDA* (heurystyki: permutacja 5040, orientacja 729), losowy stan, pierwsza warstwa (BFS po DFR/DLF/DRB), `fromStickers` (z modelu Cube)
+- `js/recog.js` — tryb Rozpoznawanie (moduł `Recog`): obrazek → grupa → przypadek na czas; wyniki w polu przypadku `recog` [{t, ok, d}] (max 50)
 - `js/scrambler.js` — losowy stan (krzyż/sloty ułożone, reszta losowa z zachowaniem parzystości i orientacji), facelety Kociemby, scramble = odwrotność rozwiązania min2phase, siatka SVG (`netSVG`, pokazywana po kliknięciu „Scramble”, `localStorage scrNet`)
 - `js/scrambler-ui.js` — ekran Scramblera (moduł `Scr`): timer przytrzymaj-i-puść, inspekcja, statystyki; IndexedDB store `solves` {id, variant, time, scramble, date, sessionId}, store `sessions` {id, variant, name, created, lastUsed, auto}
 
@@ -31,6 +33,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - Tryby (`VARIANTS[v].mode`): `cross` — pełny losowy stan, warianty `c0` (krzyż), `c1` (+1 para), `xc` (XCross), `cf` (cały F2L); `f2l` — `cross` (krzyż ułożony, klucz zachowany dla starych danych), `l2s`, `ls`
 - Solver krzyża w scrambler.js: ruchy na poziomie elementów (Kociemba), tablica odległości krzyża 24^4, optymalny krzyż = zejście po tablicy; XCross = IDA* (max(krzyż, para slotu)), najkrótszy z 4 slotów. `generate(variant, want)` — `want` = długość (pierwsza z `LENGTHS` = „ta lub krótsza”), losowanie z odrzucaniem; wynik ma `hint {kind, slot, moves}`
 - Krótki scramble (`generate(v, want, true)` → `generateShort`): losowe ruchy od ułożonego krzyża (`c0`, `c1`) albo F2L (`xc`, `cf`), śledzone tylko znane elementy, odrzucanie aż długość optimum pasuje; siatka z `partialFacelets` (nieznane = `X`, szare)
+- 2x2 w scramblerze: tryb `2x2`, warianty `p2` (pełny, ≥4 ruchy), `c2` (CLL z `Scrambler.setCllCases`; źródło: grupy `localStorage scrCllGroups` lub `__driller` = `selection:cll`; hint po zatrzymaniu), `l2` (pierwsza warstwa, `LENGTHS.layer`)
 - localStorage: `scrShort` (on/off), `scrVariant`, `scrVariant:{mode}`, `scrLen:{cross|xcross}`, `scrSolWhen` (before/after); ułożenie zapisuje `opt` (długość optimum)
 
 ## Model kostki (cube.js)
@@ -51,7 +54,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - `derived` — przypadek wygenerowany automatycznie (FL z lustra, BR/BL); `edited` — alg poprawiony ręcznie; `notesEdited` — uwagi poprawione ręcznie (re-import nie nadpisuje uwag ani flagi `verify`)
 
 ## Zestawy
-`pll`, `oll`, `f2l_FR`, `f2l_FL`, `f2l_BR`, `f2l_BL`, rozszerzenia `f2l_XX_nazwa`
+`cll` (2x2: `Cube.kindOf` = 'cll', `caseState2` — normalizacja po warstwie D z narożników, `cornersSolved` — tylko narożniki, dowolny obrót; obrazek `top2SVG`; setup = odwrotność optymalnego rozwiązania `Cube2`), `pll`, `oll`, `f2l_FR`, `f2l_FL`, `f2l_BR`, `f2l_BL`, rozszerzenia `f2l_XX_nazwa`
 
 ## UI Flow
 1. Menu → F2L (wybór slotu) / OLL / PLL

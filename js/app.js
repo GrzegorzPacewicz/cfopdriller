@@ -31,8 +31,20 @@ function caseThumb(c, size = 56) {
     return `<span class="thumb" style="width:${size}px;height:${size}px">${caseSVG(c, 0, 120)}</span>`;
 }
 
+// CLL (2x2): setup = odwrotność optymalnego rozwiązania (same R/U/F, warstwa D zostaje na miejscu)
+const setup2Cache = new Map();
+function cllSetup(alg) {
+    if (!setup2Cache.has(alg)) {
+        let v;
+        try { v = Cube2.invert(Cube2.solve(Cube2.fromStickers(Cube.caseState2(alg)))); } catch (e) { v = Cube.setupFromAlg(alg); }
+        setup2Cache.set(alg, v);
+    }
+    return setup2Cache.get(alg);
+}
+
 function caseSetup(c, auf = 0) {
-    return Cube.setupWithAuf(c.setup || Cube.setupFromAlg(c.caseAlg), auf);
+    const base = c.setup || (c.set === 'cll' ? cllSetup(c.caseAlg) : Cube.setupFromAlg(c.caseAlg));
+    return Cube.setupWithAuf(base, auf);
 }
 
 // ---------- Nawigacja ----------
@@ -78,6 +90,7 @@ function initHistoryNavigation() {
             exitFlashcard(false);
             return;
         }
+        if ($('recog-screen').classList.contains('active')) Recog.stop();
         const target = e.state?.screen || 'menu-screen';
         if (target === 'subset-screen' && currentSet) openSubset(currentSet, false);
         else {
@@ -101,6 +114,7 @@ async function refreshMenu() {
     const has = s => sets.includes(s);
     $('btn-pll').disabled = !has('pll');
     $('btn-oll').disabled = !has('oll');
+    $('btn-cll').disabled = !has('cll');
     $('btn-f2l').disabled = !sets.some(s => s.startsWith('f2l_'));
     $('menu-empty').classList.toggle('hidden', sets.length > 0);
 }
@@ -128,7 +142,7 @@ async function openSubset(set, addToHistory = true) {
     currentSet = set;
     await loadSetCases();
     $('subset-title').textContent = Cube.kindOf(set) === 'f2l' ? `F2L ${setLabel(set)}` : setLabel(set);
-    $('auf-setting').classList.toggle('hidden', set !== 'pll');
+    $('auf-setting').classList.toggle('hidden', set !== 'pll' && set !== 'cll');
     const saved = JSON.parse(localStorage.getItem(`selection:${set}`) || 'null');
     selected = new Set((saved || setCases.map(c => c.id)).filter(id => setCases.some(c => c.id === id)));
     if (!selected.size) selected = new Set(setCases.map(c => c.id));
@@ -214,6 +228,7 @@ function initSubsetHandlers() {
     pause.addEventListener('change', () => localStorage.setItem('pauseDuration', pause.value));
     $('btn-start-game').addEventListener('click', startGame);
     $('btn-start-flashcard').addEventListener('click', startFlashcard);
+    $('btn-start-recog').addEventListener('click', () => Recog.start(selectedCases()));
 }
 
 // Setup w treningu: zapamiętywany per zestaw, domyślnie włączony dla F2L
@@ -230,7 +245,7 @@ function selectedCases() {
 function startGame() {
     const cases = selectedCases();
     if (!cases.length) { alert('Wybierz przynajmniej jeden przypadek'); return; }
-    const randomAuf = currentSet === 'pll' && localStorage.getItem('randomAuf') !== 'off';
+    const randomAuf = (currentSet === 'pll' || currentSet === 'cll') && localStorage.getItem('randomAuf') !== 'off';
     currentGame = new Game(cases, { randomAuf });
     $('game-case').innerHTML = '';
     $('game-alg').textContent = '';
@@ -865,6 +880,7 @@ function initMenuHandlers() {
     });
     $('btn-pll').addEventListener('click', () => openSubset('pll'));
     $('btn-oll').addEventListener('click', () => openSubset('oll'));
+    $('btn-cll').addEventListener('click', () => openSubset('cll'));
     $('btn-f2l').addEventListener('click', openF2L);
     $('btn-import').addEventListener('click', () => { $('import-status').innerHTML = ''; showScreen('import-screen'); });
     $('btn-export').addEventListener('click', async () => {
@@ -891,6 +907,7 @@ async function init() {
     initGameHandlers();
     initResultsHandlers();
     initFlashcardHandlers();
+    Recog.init();
     initEditModal();
     initStatsHandlers();
     initImportHandlers();

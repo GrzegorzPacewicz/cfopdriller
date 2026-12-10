@@ -21,9 +21,43 @@ const Scrambler = (() => {
         cross: { mode: 'f2l', short: 'Cross ułożony', label: 'F2L (cross ułożony)', solvedSlots: 0, stopAfter: 'F2L' },
         l2s: { mode: 'f2l', short: '2 sloty', label: '2 ostatnie sloty + LL', solvedSlots: 2, stopAfter: 'całej kostce' },
         ls: { mode: 'f2l', short: '1 slot', label: 'Ostatni slot + LL', solvedSlots: 3, stopAfter: 'całej kostce' },
+        p2: { mode: '2x2', short: 'Pełny', label: '2x2', stopAfter: 'całej kostce' },
+        c2: { mode: '2x2', short: 'CLL', label: '2x2 CLL', stopAfter: 'całej kostce', hint: 'cll' },
+        l2: { mode: '2x2', short: 'Warstwa', label: '2x2 pierwsza warstwa', stopAfter: 'pierwszej warstwie', hint: 'layer' },
     };
     // Długości optymalnego rozwiązania do wyboru (pierwsza = „ta lub krótsza”)
-    const LENGTHS = { cross: [4, 5, 6, 7, 8], xcross: [6, 7, 8, 9] };
+    const LENGTHS = { cross: [4, 5, 6, 7, 8], xcross: [6, 7, 8, 9], layer: [3, 4, 5, 6, 7] };
+
+    // ---------- 2x2 (Cube2) ----------
+    let cllCases = [];   // [{name, group, alg}] — ustawiane przez ekran scramblera
+    function setCllCases(list) { cllCases = list || []; }
+
+    function generate2(variant, want) {
+        let X, hint = null;
+        if (variant === 'c2') {
+            if (!cllCases.length) throw new Error('Brak przypadków CLL — zaimportuj arkusz cll albo wybierz grupy');
+            const c = cllCases[rnd(cllCases.length)];
+            X = Cube2.fromStickers(Cube.caseState2(c.alg));
+            const auf = rnd(4);
+            if (auf) X = Cube2.apply(X, auf - 1);           // losowy AUF przed (U, U2, U')
+            if (X.cp.every((v, i) => v === i) && X.co.every(v => v === 0)) X = Cube2.apply(X, 0);
+            hint = { kind: 'cll', name: c.name, group: c.group, moves: c.alg.trim().split(/\s+/) };
+        } else {
+            for (let tries = 0; ; tries++) {
+                X = Cube2.randomState();
+                if (variant === 'l2') {
+                    const len = Cube2.layerDistOf(X);
+                    if (len === 0 || (tries < 5000 && want && !(want === LENGTHS.layer[0] ? len <= want : len === want))) continue;
+                    hint = { kind: 'layer', moves: Cube2.solveLayer(X) };
+                }
+                break;
+            }
+        }
+        let sol = Cube2.solve(X);
+        // WCA: scramble 2x2 co najmniej 4 ruchy — przy bardzo krótkim optimum losujemy ponownie (poza CLL)
+        if (variant !== 'c2' && sol.split(' ').length < 4) return generate2(variant, want);
+        return { scramble: Cube2.invert(sol), facelets: null, variant, want, hint, freeSlots: [] };
+    }
 
     const rnd = n => Math.floor(Math.random() * n);
 
@@ -330,6 +364,7 @@ const Scrambler = (() => {
     // Scramble prowadzący z ułożonej kostki do losowego stanu wariantu
     // want — wybrana długość optymalnego krzyża/XCrossa (0 = dowolna)
     function generate(variant = 'cross', want = 0, short = false) {
+        if (VARIANTS[variant].mode === '2x2') return generate2(variant, want);
         if (short && VARIANTS[variant].mode === 'cross') return generateShort(variant, want);
         init();
         const v = VARIANTS[variant];
@@ -380,7 +415,7 @@ const Scrambler = (() => {
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w.toFixed(1)} ${h.toFixed(1)}" class="net-svg">${parts.join('')}</svg>`;
     }
 
-    return { generate, randomState, toFacelets, netSVG, init, VARIANTS, LENGTHS, invertSolution };
+    return { generate, randomState, toFacelets, netSVG, init, VARIANTS, LENGTHS, invertSolution, setCllCases };
 })();
 
 if (typeof module !== 'undefined') module.exports = Scrambler;

@@ -21,6 +21,8 @@ PWA do treningu szybkości algorytmów CFOP (F2L, OLL, PLL) na Rubika 3x3 — z 
 - Wybór przypadków: tryby (Słabe, Utrzymanie, Nowe), kategorie, grupy z arkusza, ręczny wybór
 - Statystyki per zestaw: ao5, ao12, najlepszy, kategorie, trendy, ostatnie 7 dni
 - Edycja algów w aplikacji z kontrolą, czy alg rozwiązuje pokazany przypadek
+- CLL 2x2: zestaw 42 przypadków (arkusz `cll`), obrazki 2x2 z kolorami boków, trening, nauka i scrambler CLL
+- Rozpoznawanie: obrazek → wybór grupy i przypadku na czas, dla każdego zestawu
 - Scrambler: tryb Cross (pełny scramble; stop po krzyżu, +1 parze, XCrossie albo całym F2L; wybór długości optymalnego krzyża/XCrossa; optymalne rozwiązanie przed albo po ułożeniu) i tryb F2L (ułożony krzyż / 2 sloty / 1 slot; min2phase), poprzedni/następny scramble, obrazek kostki po scramblu na żądanie, timer, inspekcja, kary +2/DNF, sesje, statystyki
 - Działa offline (PWA)
 
@@ -58,6 +60,11 @@ Solver scrambli: [min2phase.js](https://github.com/cs0x7f/min2phase.js) © Chen 
 Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
 
 ## Changelog
+
+### v3.0 (2026-12-10)
+- CLL 2x2: nowy zestaw (import arkusza `cll`), obrazki 2x2 z kolorami boków, sprawdzanie algów na narożnikach (dozwolony obrót kostki), setup z optymalnego rozwiązania 2x2
+- Rozpoznawanie: nowy tryb dla każdego zestawu — obrazek, wybór grupy i przypadku na czas, podsumowanie z pomyłkami
+- Scrambler 2x2: pełny (optymalny), CLL (warstwa ułożona, przypadek z wybranych grup lub z drillera), pierwsza warstwa (optymalne rozwiązanie, wybór długości)
 
 ### v2.14 (2026-12-09)
 - Scrambler: wybór sesji w menu ⋯ (nazwa sesji w linii podsumowania), rekord w tabeli na zielono, bez linii ao5/ao12 pod timerem

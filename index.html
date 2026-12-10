@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=20" />
+    <link rel="stylesheet" href="css/style.css?v=21" />
   </head>
   <body>
     <div id="app">
@@ -33,6 +33,7 @@
           <button id="btn-f2l" class="btn btn-primary">F2L</button>
           <button id="btn-oll" class="btn btn-primary">OLL</button>
           <button id="btn-pll" class="btn btn-primary">PLL</button>
+          <button id="btn-cll" class="btn btn-primary">CLL 2x2</button>
           <button id="btn-scrambler" class="btn btn-primary">Scrambler</button>
         </div>
         <p id="menu-empty" class="menu-empty hidden">Zacznij od importu algorytmów z pliku Excel.</p>
@@ -43,7 +44,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v2.14 | 2026-12-09</div>
+          <div>v3.0 | 2026-12-10</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -126,6 +127,10 @@
                 <button type="button" data-short="off">Pełny</button>
               </div>
               <div class="scr-sheet-note" id="scr-kind-note"></div>
+            </div>
+            <div id="scr-cll" class="hidden">
+              <div class="scr-sheet-label">Przypadki CLL</div>
+              <div id="scr-cll-groups" class="group-chips scr-cll-groups"></div>
             </div>
             <div id="scr-len">
               <div class="scr-sheet-label" id="scr-len-label">Długość krzyża</div>
@@ -219,6 +224,7 @@
           <button id="btn-start-game" class="btn btn-primary btn-large">Start</button>
           <button id="btn-start-flashcard" class="btn btn-secondary btn-large">Nauka</button>
         </div>
+        <button id="btn-start-recog" class="btn btn-secondary btn-recog">Rozpoznawanie</button>
         <button class="btn btn-secondary btn-back">← Wstecz</button>
       </div>
 
@@ -242,6 +248,21 @@
           <button id="btn-flashcard-fail" class="btn btn-danger btn-large">Trudne</button>
           <button id="btn-flashcard-ok" class="btn btn-success btn-large">Łatwe</button>
         </div>
+      </div>
+
+      <!-- Rozpoznawanie -->
+      <div id="recog-screen" class="screen">
+        <div class="flashcard-top">
+          <button id="btn-recog-back" class="btn btn-small btn-secondary">← Wróć</button>
+          <span id="recog-progress"></span>
+          <span></span>
+        </div>
+        <div class="recog-main">
+          <div id="recog-case" class="case-image"></div>
+          <div id="recog-feedback" class="recog-feedback"></div>
+          <button id="recog-next" class="btn btn-primary hidden">Dalej</button>
+        </div>
+        <div id="recog-choices" class="recog-choices"></div>
       </div>
 
       <!-- Gra -->
@@ -428,12 +449,17 @@
             <p><strong>Nauka</strong> — obrazek, po dotknięciu alg, alternatywy i setup.</p>
           </section>
           <section>
+            <h4>CLL 2x2</h4>
+            <p>Zestaw <strong>CLL 2x2</strong> (przycisk w menu) — 42 przypadki w grupach H, Pi, U, T, L, Sune, Antisune i PLL. Import: arkusz <code>cll</code> (kolumny jak w OLL/PLL). Obrazek: górna ściana 2x2 z kolorami boków (żółty na górze, pomarańczowy z przodu). Sprawdzane są tylko narożniki: alg musi zostawić pierwszą warstwę, a kostka może być na końcu obrócona. Setup to odwrotność optymalnego rozwiązania (same R, U, F).</p>
+            <h4>Rozpoznawanie</h4>
+            <p>Przycisk <strong>Rozpoznawanie</strong> pod Start/Nauka (dla każdego zestawu): widzisz obrazek i jak najszybciej wybierasz grupę, a potem przypadek. Liczy się czas od pokazania obrazka do wyboru. Pomyłka pokazuje poprawny przypadek i alg. Na koniec: trafione, średni czas, pomyłki i najwolniej rozpoznane, z opcją „Powtórz pomyłki”.</p>
             <h4>Scrambler</h4>
             <p>Losowe stany jak w csTimerze (solver min2phase). Pasek u góry pokazuje, co ćwiczysz — dotknij go (albo ⚙), żeby zmienić wariant, rodzaj scramble’a, długość i opcje (rozwiązanie przed ułożeniem, inspekcja, obrazek kostki). Strzałki ‹ › przy scramblu — poprzedni / następny. Na dole, jak w csTimerze: tabela czas/mo3/ao5/ao12 (obecny i najlepszy; zielony = nowy rekord) i lista czasów. Sesje (zmiana, nowa, nazwa, scalanie, usuwanie) — w menu ⋯.</p>
             <p><strong>Cross</strong> — pełny scramble, krzyż do ułożenia. Warianty mówią, kiedy zatrzymać czas: <strong>Krzyż</strong>, <strong>+1 para</strong> (krzyż, potem pierwsza para), <strong>XCross</strong> (krzyż od razu z parą), <strong>Cały F2L</strong>.
               <strong>Długość</strong> — długość optymalnego krzyża (w XCross: optymalnego XCrossa); pierwsza liczba oznacza „ta lub krótsza”.
               <strong>Scramble: krótki</strong> (domyślnie) — miesza tylko to, co trzeba: w Krzyżu i +1 para zaczynasz od ułożonego krzyża (6–14 ruchów), w XCross i Całym F2L od ułożonego F2L (13–16 ruchów; po XCrossie dokończ F2L). <strong>Pełny</strong> — zwykły scramble z ułożonej kostki.
               Pod scramblem jest optymalne rozwiązanie (w XCross z nazwą slotu); „Rozwiązanie: przed / po” — widoczne od razu albo dopiero po ułożeniu.</p>
+            <p><strong>2x2</strong> (trzymanie jak w 3x3: żółty na górze, zielony z przodu): <strong>Pełny</strong> — losowy stan, scramble optymalny; <strong>CLL</strong> — pierwsza warstwa ułożona, ostatnia to przypadek CLL z wybranych grup (albo „Z drillera” — wybór z ekranu CLL), nazwa i alg po zatrzymaniu; <strong>Warstwa</strong> — trening pierwszej warstwy z optymalnym rozwiązaniem i wyborem długości.</p>
             <p><strong>F2L</strong> — <strong>Cross ułożony</strong>: krzyż ułożony, reszta losowa;
               <strong>2 sloty</strong> / <strong>1 slot</strong> — dodatkowo 2 lub 3 losowo wybrane pary ułożone, do ułożenia ostatnie sloty i ostatnia warstwa.</p>
             <p>Trzymaj kostkę żółtym do góry i zielonym do przodu (biały krzyż na dole). „← Poprzedni” wraca do wcześniejszego scramble’a (np. żeby powtórzyć ułożenie), „Następny →” idzie dalej.</p>
@@ -453,15 +479,17 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="js/cube.js?v=4"></script>
+  <script src="js/cube2.js?v=1"></script>
+  <script src="js/cube.js?v=5"></script>
     <script src="js/db.js?v=5"></script>
     <script src="js/stats.js?v=1"></script>
-    <script src="js/import.js?v=4"></script>
+    <script src="js/import.js?v=5"></script>
     <script src="js/game.js?v=1"></script>
     <script src="js/lib/min2phase.js?v=1"></script>
-    <script src="js/scrambler.js?v=3"></script>
-    <script src="js/app.js?v=7"></script>
-    <script src="js/scrambler-ui.js?v=13"></script>
+    <script src="js/scrambler.js?v=4"></script>
+    <script src="js/recog.js?v=1"></script>
+  <script src="js/app.js?v=8"></script>
+    <script src="js/scrambler-ui.js?v=14"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

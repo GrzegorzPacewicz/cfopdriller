@@ -19,8 +19,24 @@ const Scr = (() => {
     const el = id => document.getElementById(id);
     const variant = () => (Scrambler.VARIANTS[localStorage.getItem('scrVariant')] ? localStorage.getItem('scrVariant') : 'cross');
     const mode = () => Scrambler.VARIANTS[variant()].mode;
-    const lenKind = () => (Scrambler.VARIANTS[variant()].hint === 'xcross' ? 'xcross' : 'cross');
-    const want = () => (mode() === 'cross' ? Number(localStorage.getItem(`scrLen:${lenKind()}`) || 0) : 0);
+    const lenKind = () => ({ xcross: 'xcross', layer: 'layer' }[Scrambler.VARIANTS[variant()].hint] || 'cross');
+    const hasLen = () => mode() === 'cross' || variant() === 'l2';
+    const want = () => (hasLen() ? Number(localStorage.getItem(`scrLen:${lenKind()}`) || 0) : 0);
+    const hasSolution = () => mode() === 'cross' || variant() === 'l2';
+    // CLL 2x2: przypadki z zestawu „cll” (wybrane grupy albo wybór z drillera)
+    const cllGroups = () => { try { return JSON.parse(localStorage.getItem('scrCllGroups') || '[]'); } catch (e) { return []; } };
+    let cllAll = [];
+    async function loadCll() {
+        cllAll = await getCasesBySet('cll');
+        const g = cllGroups();
+        let list = cllAll;
+        if (g.includes('__driller')) {
+            let sel = [];
+            try { sel = JSON.parse(localStorage.getItem('selection:cll') || '[]'); } catch (e) { /* */ }
+            list = cllAll.filter(c => sel.includes(c.id));
+        } else if (g.length) list = cllAll.filter(c => g.includes(c.group));
+        Scrambler.setCllCases(list.map(c => ({ name: c.name, group: c.group, alg: c.caseAlg })));
+    }
     const solBefore = () => localStorage.getItem('scrSolWhen') !== 'after';
     const shortOn = () => mode() === 'cross' && localStorage.getItem('scrShort') !== 'off';
     const inspectionOn = () => localStorage.getItem('scrInspection') === 'on';
@@ -36,7 +52,7 @@ const Scr = (() => {
         el('scr-scramble').textContent = 'Generuję…';
         scrHistory = [];
         pos = -1;
-        setTimeout(async () => { newScramble(); await resolveSession(variant()); renderStats(); }, 30);
+        setTimeout(async () => { await loadCll(); renderControls(); newScramble(); await resolveSession(variant()); renderStats(); }, 30);
     }
 
     function prefetch() {
@@ -71,10 +87,10 @@ const Scr = (() => {
     function showCurrent() {
         current = scrHistory[pos];
         el('scr-scramble').textContent = current.scramble;
-        el('scr-solution').innerHTML = solBefore() ? solutionHTML(current) : '';
+        el('scr-solution').innerHTML = solBefore() && hasSolution() ? solutionHTML(current) : '';
         el('scr-hint').textContent = (current.short ? `Od ułożonego ${current.from === 'f2l' ? 'F2L' : 'krzyża'} · ` : '') + `stop po ${Scrambler.VARIANTS[current.variant].stopAfter}`;
         el('btn-scr-prev').disabled = pos <= 0;
-        el('scr-net').innerHTML = Scrambler.netSVG(current.facelets, 300);
+        el('scr-net').innerHTML = current.facelets ? Scrambler.netSVG(current.facelets, 300) : '';
         setTimerText('0.00');
     }
 
@@ -82,7 +98,8 @@ const Scr = (() => {
     function solutionHTML(scr, prefix = '') {
         const h = scr && scr.hint;
         if (!h) return '';
-        const name = h.kind === 'xcross' ? `XCross ${h.slot}` : 'Krzyż';
+        if (h.kind === 'cll') return `${prefix}<strong>CLL ${escapeHtml(h.name)}:</strong> ${escapeHtml(h.moves.join(' '))}`;
+        const name = h.kind === 'xcross' ? `XCross ${h.slot}` : h.kind === 'layer' ? 'Warstwa' : 'Krzyż';
         return `${prefix}<strong>${name} (${h.moves.length}):</strong> ${h.moves.join(' ')}`;
     }
 
@@ -96,27 +113,41 @@ const Scr = (() => {
 
     function renderControls() {
         const V = Scrambler.VARIANTS;
-        const row = m => `<div class="scr-sheet-sub">${m === 'cross' ? 'Pełny scramble — układasz krzyż' : 'Krzyż ułożony'}</div><div class="segmented">` + Object.keys(V).filter(k => V[k].mode === m)
+        const SUB = { cross: 'Pełny scramble — układasz krzyż', f2l: 'Krzyż ułożony', '2x2': 'Kostka 2x2' };
+        const row = m => `<div class="scr-sheet-sub">${SUB[m]}</div><div class="segmented">` + Object.keys(V).filter(k => V[k].mode === m)
             .map(k => `<button type="button" data-variant="${k}" class="${k === variant() ? 'active' : ''}">${m === 'f2l' && k === 'cross' ? 'F2L' : V[k].short}</button>`).join('') + '</div>';
-        el('scr-variant').innerHTML = row('cross') + row('f2l');
+        el('scr-variant').innerHTML = row('cross') + row('f2l') + row('2x2');
         const cross = mode() === 'cross';
+        const is2 = mode() === '2x2';
+        // CLL: grupy przypadków
+        const groups = [...new Set(cllAll.map(c => c.group).filter(Boolean))];
+        const g = cllGroups();
+        el('scr-cll').classList.toggle('hidden', variant() !== 'c2');
+        el('scr-cll-groups').innerHTML = cllAll.length
+            ? `<button type="button" class="chip ${g.length === 0 ? 'on' : ''}" data-cllg="">Wszystkie</button>` +
+              groups.map(x => `<button type="button" class="chip ${g.includes(x) ? 'on' : ''}" data-cllg="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join('') +
+              `<button type="button" class="chip ${g.includes('__driller') ? 'on' : ''}" data-cllg="__driller">Z drillera</button>`
+            : '<span class="scr-sheet-note">Brak przypadków CLL — zaimportuj arkusz „cll” (Import w menu).</span>';
         const lens = Scrambler.LENGTHS[lenKind()];
-        el('scr-len').classList.toggle('hidden', !cross);
-        el('scr-len-label').textContent = lenKind() === 'xcross' ? 'Długość XCrossa' : 'Długość krzyża';
+        el('scr-len').classList.toggle('hidden', !hasLen());
+        el('scr-len-label').textContent = { xcross: 'Długość XCrossa', layer: 'Długość warstwy' }[lenKind()] || 'Długość krzyża';
         el('scr-len-opts').innerHTML = [0, ...lens].map((n, i) =>
             `<button type="button" data-len="${n}" class="${n === want() ? 'active' : ''}">${n === 0 ? 'Losowa' : i === 1 ? `≤${n}` : n}</button>`).join('');
         el('scr-kind').classList.toggle('hidden', !cross);
         document.querySelectorAll('#scr-kind-opts [data-short]').forEach(b => b.classList.toggle('active', (b.dataset.short === 'on') === shortOn()));
         const fromF2L = variant() === 'xc' || variant() === 'cf';
         el('scr-kind-note').textContent = shortOn() ? `Krótki: zaczynasz od ułożonego ${fromF2L ? 'F2L' : 'krzyża'}` : 'Pełny: zaczynasz od ułożonej kostki';
-        el('scr-solwhen').classList.toggle('hidden', !cross);
+        el('scr-solwhen').classList.toggle('hidden', !hasSolution());
+        el('btn-scr-net').classList.toggle('hidden', is2);
         el('scr-solwhen').setAttribute('aria-checked', String(solBefore()));
         el('scr-inspection').setAttribute('aria-checked', String(inspectionOn()));
         el('btn-scr-net').setAttribute('aria-checked', String(netOn()));
-        el('scr-net').classList.toggle('hidden', !netOn());
+        el('scr-net').classList.toggle('hidden', !netOn() || is2);
         // pasek u góry: co jest ustawione
-        const parts = [cross ? V[variant()].short : (variant() === 'cross' ? 'F2L' : V[variant()].short)];
-        if (!cross) parts.push('krzyż ułożony');
+        const parts = [is2 ? `2x2 ${V[variant()].short}` : cross ? V[variant()].short : (variant() === 'cross' ? 'F2L' : V[variant()].short)];
+        if (mode() === 'f2l') parts.push('krzyż ułożony');
+        if (variant() === 'c2') parts.push(g.includes('__driller') ? 'z drillera' : g.length ? g.join(', ') : 'wszystkie');
+        if (variant() === 'l2') { const w = want(); parts.push(w === 0 ? 'losowa' : w === lens[0] ? `≤${w}` : `${w} ruchów`); }
         if (cross) {
             parts.push(shortOn() ? 'krótki' : 'pełny');
             const w = want();
@@ -189,7 +220,7 @@ const Scr = (() => {
         const solved = current;
         newScramble();
         setTimerText(shown, 'done');
-        if (!solBefore() && solved && solved.hint) el('scr-solution').innerHTML = solutionHTML(solved, 'Poprzedni · ');
+        if (solved && solved.hint && (solved.hint.kind === 'cll' || !solBefore())) el('scr-solution').innerHTML = solutionHTML(solved, 'Poprzedni · ');
     }
 
     function cancel() {
@@ -455,6 +486,19 @@ const Scr = (() => {
             const b = e.target.closest('[data-variant]');
             if (!b || busy() || b.dataset.variant === variant()) return;
             switchVariant(b.dataset.variant);
+        });
+        el('scr-cll-groups').addEventListener('click', async e => {
+            const b = e.target.closest('[data-cllg]');
+            if (!b || busy()) return;
+            const v = b.dataset.cllg;
+            let g = cllGroups();
+            if (!v) g = [];
+            else if (v === '__driller') g = g.includes('__driller') ? [] : ['__driller'];
+            else { g = g.filter(x => x !== '__driller'); g = g.includes(v) ? g.filter(x => x !== v) : [...g, v]; }
+            localStorage.setItem('scrCllGroups', JSON.stringify(g));
+            await loadCll();
+            renderControls();
+            restartScrambles();
         });
         el('scr-len-opts').addEventListener('click', e => {
             const b = e.target.closest('[data-len]');
