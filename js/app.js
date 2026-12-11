@@ -32,14 +32,16 @@ function caseThumb(c, size = 56) {
 }
 
 // CLL (2x2): setup = odwrotność optymalnego rozwiązania (same R/U/F, warstwa D zostaje na miejscu)
+// Losowo jedno z optymalnych rozwiązań — setup za każdym razem inny, żeby nie rozpoznawać przypadku po setupie
 const setup2Cache = new Map();
 function cllSetup(alg) {
     if (!setup2Cache.has(alg)) {
-        let v;
-        try { v = Cube2.invert(Cube2.solve(Cube2.fromStickers(Cube.caseState2(alg)))); } catch (e) { v = Cube.setupFromAlg(alg); }
-        setup2Cache.set(alg, v);
+        let list;
+        try { list = Cube2.solveVaried(Cube2.fromStickers(Cube.caseState2(alg))).map(Cube2.invert); } catch (e) { list = [Cube.setupFromAlg(alg)]; }
+        setup2Cache.set(alg, list.length ? list : [Cube.setupFromAlg(alg)]);
     }
-    return setup2Cache.get(alg);
+    const list = setup2Cache.get(alg);
+    return list[Math.floor(Math.random() * list.length)];
 }
 
 function caseSetup(c, auf = 0) {
@@ -184,6 +186,11 @@ function renderSubsetControls() {
     document.querySelectorAll('#setup-setting [data-setup]').forEach(b =>
         b.classList.toggle('active', (b.dataset.setup === 'on') === setupOn));
 
+    $('image-setting').classList.toggle('hidden', !(Cube.kindOf(currentSet) === 'cll' && setupOn));
+    const hidden = localStorage.getItem(`hideImage:${currentSet}`) !== 'off';
+    document.querySelectorAll('#image-setting [data-img]').forEach(b =>
+        b.classList.toggle('active', (b.dataset.img === 'on') === hidden));
+
     const auf = localStorage.getItem('randomAuf') !== 'off';
     document.querySelectorAll('#auf-setting [data-auf]').forEach(b =>
         b.classList.toggle('active', (b.dataset.auf === 'on') === auf));
@@ -219,6 +226,10 @@ function initSubsetHandlers() {
         localStorage.setItem(`setupMode:${currentSet}`, b.dataset.setup);
         renderSubsetControls();
     }));
+    document.querySelectorAll('#image-setting [data-img]').forEach(b => b.addEventListener('click', () => {
+        localStorage.setItem(`hideImage:${currentSet}`, b.dataset.img);
+        renderSubsetControls();
+    }));
     document.querySelectorAll('#auf-setting [data-auf]').forEach(b => b.addEventListener('click', () => {
         localStorage.setItem('randomAuf', b.dataset.auf);
         renderSubsetControls();
@@ -231,10 +242,15 @@ function initSubsetHandlers() {
     $('btn-start-recog').addEventListener('click', () => Recog.start(selectedCases()));
 }
 
-// Setup w treningu: zapamiętywany per zestaw, domyślnie włączony dla F2L
+// Setup w treningu: zapamiętywany per zestaw, domyślnie włączony dla F2L i CLL
 function isSetupMode(set) {
     const v = localStorage.getItem(`setupMode:${set}`);
-    return v ? v === 'on' : Cube.kindOf(set) === 'f2l';
+    return v ? v === 'on' : ['f2l', 'cll'].includes(Cube.kindOf(set));
+}
+
+// Obrazek w treningu z setupem (CLL): domyślnie ukryty do zatrzymania czasu — rozpoznajesz na kostce
+function hideImage(set) {
+    return Cube.kindOf(set) === 'cll' && isSetupMode(set) && localStorage.getItem(`hideImage:${set}`) !== 'off';
 }
 
 function selectedCases() {
@@ -283,7 +299,7 @@ function startCountdown(callback) {
 
 function startNextCase() {
     const c = currentGame.current();
-    $('game-case').innerHTML = caseSVG(c, c.auf, 260);
+    $('game-case').innerHTML = hideImage(currentSet) ? '<div class="case-hidden">?</div>' : caseSVG(c, c.auf, 260);
     $('game-name').textContent = c.name;
     $('game-alg').textContent = c.alg;
     $('game-reveal').classList.remove('visible');
@@ -342,6 +358,7 @@ function stopCaseTiming() {
     $('game-tap-area').classList.remove('timing');
     $('game-screen').classList.remove('timing');
     currentGame.saveResult(time);
+    if (hideImage(currentSet)) { const c = currentGame.current(); $('game-case').innerHTML = caseSVG(c, c.auf, 260); }
     $('game-reveal').classList.add('visible');
     gameState = 'showingAlg';
     const pause = parseInt($('pause-duration').value, 10) || 0;

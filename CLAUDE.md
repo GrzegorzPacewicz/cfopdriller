@@ -54,7 +54,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - `derived` — przypadek wygenerowany automatycznie (FL z lustra, BR/BL); `edited` — alg poprawiony ręcznie; `notesEdited` — uwagi poprawione ręcznie (re-import nie nadpisuje uwag ani flagi `verify`)
 
 ## Zestawy
-`cll` (2x2: `Cube.kindOf` = 'cll', `caseState2` — normalizacja po warstwie D z narożników, `cornersSolved` — tylko narożniki, dowolny obrót; obrazek `top2SVG`; setup = odwrotność optymalnego rozwiązania `Cube2`), `pll`, `oll`, `f2l_FR`, `f2l_FL`, `f2l_BR`, `f2l_BL`, rozszerzenia `f2l_XX_nazwa`
+`cll` (2x2: `Cube.kindOf` = 'cll', `caseState2` — normalizacja po warstwie D z narożników, `cornersSolved` — tylko narożniki, dowolny obrót; obrazek `top2SVG`; setup = losowo jedno z `Cube2.solveVaried` (optymalne i o 1–2 ruchy dłuższe, odwrócone) — inny przy każdym pokazaniu; trening: setup domyślnie wł., obrazek ukryty do zatrzymania (`localStorage hideImage:cll`, `hideImage()` w app.js)), `pll`, `oll`, `f2l_FR`, `f2l_FL`, `f2l_BR`, `f2l_BL`, rozszerzenia `f2l_XX_nazwa`
 
 ## UI Flow
 1. Menu → F2L (wybór slotu) / OLL / PLL

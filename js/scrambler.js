@@ -53,7 +53,10 @@ const Scrambler = (() => {
                 break;
             }
         }
-        let sol = Cube2.solve(X);
+        // CLL: losowo jedno z optymalnych rozwiązań (różne scramble dla tego samego przypadku)
+        let sol;
+        if (variant === 'c2') { const all = Cube2.solveVaried(X); sol = all[rnd(all.length)]; }
+        else sol = Cube2.solve(X);
         // WCA: scramble 2x2 co najmniej 4 ruchy — przy bardzo krótkim optimum losujemy ponownie (poza CLL)
         if (variant !== 'c2' && sol.split(' ').length < 4) return generate2(variant, want);
         return { scramble: Cube2.invert(sol), facelets: null, variant, want, hint, freeSlots: [] };

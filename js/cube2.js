@@ -68,7 +68,7 @@ const Cube2 = (() => {
     }
 
     // Wszystkie optymalne rozwiązania (albo pierwsze, gdy all = false)
-    function solve(st, { all = false, maxLen = 14 } = {}) {
+    function solve(st, { all = false, maxLen = 14, extra = 0 } = {}) {
         init();
         const p0 = permIndex(st.cp), o0 = oriIndex(st.co);
         const out = [], path = [];
@@ -87,9 +87,20 @@ const Cube2 = (() => {
         }
         for (let b = 0; b <= maxLen; b++) {
             dfs(p0, o0, 0, b, -1);
-            if (out.length) return all ? out : out[0];
+            if (out.length) {
+                if (!all) return out[0];
+                for (let e = 1; e <= extra; e++) dfs(p0, o0, 0, b + e, -1);   // także rozwiązania dłuższe o „extra”
+                return [...new Set(out)];
+            }
         }
         return all ? out : null;
+    }
+
+    // Wiele różnych rozwiązań (optymalne i nieco dłuższe), żeby setup/scramble nie powtarzał się dla tego samego przypadku
+    function solveVaried(st) {
+        let list = solve(st, { all: true, extra: 1 });
+        if (list.length < 8) list = solve(st, { all: true, extra: 2 });
+        return list;
     }
 
     const rnd = n => Math.floor(Math.random() * n);
@@ -178,7 +189,7 @@ const Cube2 = (() => {
     }
 
     return {
-        NAMES, MOVES, ID, apply, applyAlg, solve, randomState, invert, solveLayer, initLayer, init,
+        NAMES, MOVES, ID, apply, applyAlg, solve, solveVaried, randomState, invert, solveLayer, initLayer, init,
         layerLoc, layerDistOf: st => { initLayer(); return layerDist.get(layerLoc(st)); },
         fromStickers, permIndex, oriIndex, normalizeDBL, mul,
     };

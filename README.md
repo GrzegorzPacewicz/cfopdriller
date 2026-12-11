@@ -61,6 +61,10 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v3.4 (2026-12-11)
+- CLL: setup losowany spośród wielu krótkich rozwiązań (inny za każdym razem); w treningu CLL setup domyślnie włączony, obrazek ukryty do zatrzymania czasu (ustawienie „Obrazek do zatrzymania czasu”)
+- Scrambler 2x2 CLL: różne scramble dla tego samego przypadku
+
 ### v3.3 (2026-12-10)
 - Rozpoznawanie: tryb ciągły (bez końca, pomyłki wracają po kilku przypadkach), przycisk Zakończ, podsumowanie zgrupowane po przypadkach
 

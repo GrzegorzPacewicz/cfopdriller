@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=22" />
+    <link rel="stylesheet" href="css/style.css?v=23" />
   </head>
   <body>
     <div id="app">
@@ -44,7 +44,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v3.3 | 2026-12-10</div>
+          <div>v3.4 | 2026-12-11</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -210,6 +210,13 @@
             <div class="segmented">
               <button type="button" data-setup="on">Wł</button>
               <button type="button" data-setup="off">Wył</button>
+            </div>
+          </div>
+          <div class="case-display-setting hidden" id="image-setting">
+            <span>Obrazek do zatrzymania czasu:</span>
+            <div class="segmented">
+              <button type="button" data-img="on">Ukryty</button>
+              <button type="button" data-img="off">Widoczny</button>
             </div>
           </div>
           <div class="case-display-setting" id="auf-setting">
@@ -457,7 +464,7 @@
           </section>
           <section>
             <h4>CLL 2x2</h4>
-            <p>Zestaw <strong>CLL 2x2</strong> (przycisk w menu) — 42 przypadki w grupach H, Pi, U, T, L, Sune, Antisune i PLL. Import: arkusz <code>cll</code> (kolumny jak w OLL/PLL). Obrazek: górna ściana 2x2 z kolorami boków (żółty na górze, pomarańczowy z przodu). Sprawdzane są tylko narożniki: alg musi zostawić pierwszą warstwę, a kostka może być na końcu obrócona. Setup to odwrotność optymalnego rozwiązania (same R, U, F).</p>
+            <p>Zestaw <strong>CLL 2x2</strong> (przycisk w menu) — 42 przypadki w grupach H, Pi, U, T, L, Sune, Antisune i PLL. Import: arkusz <code>cll</code> (kolumny jak w OLL/PLL). Obrazek: górna ściana 2x2 z kolorami boków (żółty na górze, pomarańczowy z przodu). Sprawdzane są tylko narożniki: alg musi zostawić pierwszą warstwę, a kostka może być na końcu obrócona. Setup (same R, U, F) jest losowany spośród wielu krótkich rozwiązań — za każdym razem inny, żeby nie rozpoznawać przypadku po setupie. W treningu CLL setup jest domyślnie włączony, a obrazek ukryty do zatrzymania czasu (rozpoznajesz na kostce; Ustawienia → „Obrazek do zatrzymania czasu”).</p>
             <h4>Rozpoznawanie</h4>
             <p>Przycisk <strong>Rozpoznawanie</strong> pod Start/Nauka (dla każdego zestawu): widzisz obrazek i jak najszybciej wybierasz grupę, a potem przypadek. Liczy się czas od pokazania obrazka do wyboru. Pomyłka pokazuje poprawny przypadek i alg. Na koniec: trafione, średni czas, pomyłki i najwolniej rozpoznane, z opcją „Powtórz pomyłki”. <strong>Runda</strong> — każdy wybrany przypadek raz; <strong>Ciągły</strong> — bez końca, losowo (pomyłki wracają po kilku przypadkach), <strong>Zakończ</strong> pokazuje podsumowanie. Przełącznik <strong>Kolory: stałe / losowe</strong> (color neutral) — każdy obrazek dostaje losowe ułożenie kolorów, jak przy dowolnym kolorze na górze.</p>
             <h4>Scrambler</h4>
@@ -486,16 +493,16 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="js/cube2.js?v=1"></script>
+  <script src="js/cube2.js?v=2"></script>
   <script src="js/cube.js?v=6"></script>
     <script src="js/db.js?v=5"></script>
     <script src="js/stats.js?v=1"></script>
     <script src="js/import.js?v=5"></script>
     <script src="js/game.js?v=1"></script>
     <script src="js/lib/min2phase.js?v=1"></script>
-    <script src="js/scrambler.js?v=4"></script>
+    <script src="js/scrambler.js?v=5"></script>
     <script src="js/recog.js?v=4"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/app.js?v=9"></script>
     <script src="js/scrambler-ui.js?v=14"></script>
     <script>
       if ('serviceWorker' in navigator) {
