@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cfopdriller-v31';
+const CACHE_NAME = 'cfopdriller-v32';
 const ASSETS = [
     '/',
     '/index.html',
@@ -12,8 +12,8 @@ const ASSETS = [
     '/js/lib/min2phase.js?v=1',
     '/js/cube2.js?v=2',
     '/js/recog.js?v=4',
-    '/js/scrambler.js?v=5',
-    '/js/scrambler-ui.js?v=15',
+    '/js/scrambler.js?v=6',
+    '/js/scrambler-ui.js?v=16',
     '/manifest.json?v=2'
 ];
 

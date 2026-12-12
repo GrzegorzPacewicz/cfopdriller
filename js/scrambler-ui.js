@@ -47,8 +47,29 @@ const Scr = (() => {
             list = cllAll.filter(c => m.includes(c.name));
             if (!list.length) list = cllAll;   // brak pomyłek — wszystkie
         } else if (g.length) list = cllAll.filter(c => g.includes(c.group));
-        Scrambler.setCllCases(list.map(c => ({ name: c.name, group: c.group, alg: c.caseAlg })));
+        // Częściej wolne przypadki: średnia z 5 ostatnich ułożeń przypadku vs średnia wszystkich przypadków
+        cllSlow = [];
+        const weights = {};
+        if (weightedOn()) {
+            const solves = (await getSolves('c2')).filter(x => x.cll);
+            const by = {};
+            for (const x of solves) { const t = effTime(x); if (Number.isFinite(t)) (by[x.cll.name] = by[x.cll.name] || []).push(t); }
+            const avg = {};
+            for (const n in by) { const l = by[n].slice(-5); if (l.length >= 2) avg[n] = l.reduce((a, b) => a + b, 0) / l.length; }
+            const vals = Object.values(avg);
+            const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+            for (const c of list) {
+                if (!(c.name in avg)) { weights[c.name] = 2; continue; }
+                const over = mean ? avg[c.name] / mean - 1 : 0;
+                weights[c.name] = over >= 0.3 ? 4 : over >= 0.2 ? 3 : over >= 0.1 ? 2 : 1;
+                if (over >= 0.1) cllSlow.push({ name: c.name, over });
+            }
+            cllSlow.sort((a, b) => b.over - a.over);
+        }
+        Scrambler.setCllCases(list.map(c => ({ name: c.name, group: c.group, alg: c.caseAlg, w: weights[c.name] || 1 })));
     }
+    let cllSlow = [];
+    const weightedOn = () => localStorage.getItem('scrCllWeighted') !== 'off';
     const solBefore = () => localStorage.getItem('scrSolWhen') !== 'after';
     const shortOn = () => mode() === 'cross' && localStorage.getItem('scrShort') !== 'off';
     const inspectionOn = () => localStorage.getItem('scrInspection') === 'on';
@@ -142,6 +163,10 @@ const Scr = (() => {
               `<button type="button" class="chip chip-miss ${g.includes('__miss') ? 'on' : ''}" data-cllg="__miss">✗ Pomyłki (${missList().length})</button>` +
               (g.includes('__miss') ? `<div class="scr-sheet-note">${missList().length ? `Do powtórki: ${missList().map(escapeHtml).join(', ')}. Przypadek znika z listy po ułożeniu bez pomyłki.` : 'Brak pomyłek — losowane są wszystkie przypadki.'}</div>` : '')
             : '<span class="scr-sheet-note">Brak przypadków CLL — zaimportuj arkusz „cll” (Import w menu).</span>';
+        el('scr-cll-weighted').setAttribute('aria-checked', String(weightedOn()));
+        el('scr-cll-slow').textContent = !weightedOn() ? '' : cllSlow.length
+            ? `Najwolniejsze: ${cllSlow.slice(0, 5).map(x => `${x.name} +${Math.round(x.over * 100)}%`).join(', ')}`
+            : 'Na razie brak przypadków wolniejszych o ponad 10% od średniej.';
         const lens = Scrambler.LENGTHS[lenKind()];
         el('scr-len').classList.toggle('hidden', !hasLen());
         el('scr-len-label').textContent = { xcross: 'Długość XCrossa', layer: 'Długość warstwy' }[lenKind()] || 'Długość krzyża';
@@ -224,7 +249,8 @@ const Scr = (() => {
             lastSolveId = await addSolve({ variant: current.variant, time, scramble: current.scramble, date: Date.now(), sessionId,
                 ...(current.hint && !cll ? { opt: current.hint.moves.length } : {}), ...(cll ? { cll, miss: false } : {}) });
             lastSolveCll = !!cll;
-            if (cll && missList().includes(cll.name)) { setMiss(cll.name, false); if (cllGroups().includes('__miss')) await loadCll(); }
+            if (cll && missList().includes(cll.name)) setMiss(cll.name, false);
+            if (cll) { await loadCll(); next = null; }
             const sess = await getSession(sessionId);
             if (sess) await putSession({ ...sess, lastUsed: Date.now() });
             saveDailyStats([time]);
@@ -530,6 +556,13 @@ const Scr = (() => {
             const b = e.target.closest('[data-variant]');
             if (!b || busy() || b.dataset.variant === variant()) return;
             switchVariant(b.dataset.variant);
+        });
+        el('scr-cll-weighted').addEventListener('click', async () => {
+            if (busy()) return;
+            localStorage.setItem('scrCllWeighted', weightedOn() ? 'off' : 'on');
+            await loadCll();
+            renderControls();
+            restartScrambles();
         });
         el('scr-cll-groups').addEventListener('click', async e => {
             const b = e.target.closest('[data-cllg]');

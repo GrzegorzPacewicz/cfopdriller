@@ -36,7 +36,10 @@ const Scrambler = (() => {
         let X, hint = null;
         if (variant === 'c2') {
             if (!cllCases.length) throw new Error('Brak przypadków CLL — zaimportuj arkusz cll albo wybierz grupy');
-            const c = cllCases[rnd(cllCases.length)];
+            // losowanie ważone (w: częściej wolne przypadki); brak wag = równo
+            const total = cllCases.reduce((t, x) => t + (x.w || 1), 0);
+            let r = Math.random() * total, c = cllCases[cllCases.length - 1];
+            for (const x of cllCases) { r -= x.w || 1; if (r < 0) { c = x; break; } }
             X = Cube2.fromStickers(Cube.caseState2(c.alg));
             const auf = rnd(4);
             if (auf) X = Cube2.apply(X, auf - 1);           // losowy AUF przed (U, U2, U')

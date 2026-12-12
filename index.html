@@ -44,7 +44,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v3.5 | 2026-12-12</div>
+          <div>v3.6 | 2026-12-12</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -132,6 +132,8 @@
             <div id="scr-cll" class="hidden">
               <div class="scr-sheet-label">Przypadki CLL</div>
               <div id="scr-cll-groups" class="group-chips scr-cll-groups"></div>
+              <button type="button" class="scr-switch" id="scr-cll-weighted" role="switch">Częściej wolne przypadki<span class="scr-toggle" aria-hidden="true"></span></button>
+              <div class="scr-sheet-note" id="scr-cll-slow"></div>
             </div>
             <div id="scr-len">
               <div class="scr-sheet-label" id="scr-len-label">Długość krzyża</div>
@@ -476,7 +478,7 @@
               <strong>Długość</strong> — długość optymalnego krzyża (w XCross: optymalnego XCrossa); pierwsza liczba oznacza „ta lub krótsza”.
               <strong>Scramble: krótki</strong> (domyślnie) — miesza tylko to, co trzeba: w Krzyżu i +1 para zaczynasz od ułożonego krzyża (6–14 ruchów), w XCross i Całym F2L od ułożonego F2L (13–16 ruchów; po XCrossie dokończ F2L). <strong>Pełny</strong> — zwykły scramble z ułożonej kostki.
               Pod scramblem jest optymalne rozwiązanie (w XCross z nazwą slotu); „Rozwiązanie: przed / po” — widoczne od razu albo dopiero po ułożeniu.</p>
-            <p><strong>2x2</strong> (trzymanie jak w 3x3: żółty na górze, zielony z przodu): <strong>Pełny</strong> — losowy stan, scramble optymalny; <strong>CLL</strong> — pierwsza warstwa ułożona, ostatnia to przypadek CLL z wybranych grup (albo „Z drillera” — wybór z ekranu CLL), nazwa i alg po zatrzymaniu; przycisk <strong>✗ Pomyłka</strong> (obok OK / +2 / DNF) dodaje przypadek do listy do powtórki, a źródło <strong>✗ Pomyłki</strong> w panelu losuje tylko je (przypadek znika z listy po ułożeniu bez pomyłki); dotknięcie wiersza pokazuje obrazek, nazwę i alg; <strong>Warstwa</strong> — trening pierwszej warstwy z optymalnym rozwiązaniem i wyborem długości.</p>
+            <p><strong>2x2</strong> (trzymanie jak w 3x3: żółty na górze, zielony z przodu): <strong>Pełny</strong> — losowy stan, scramble optymalny; <strong>CLL</strong> — pierwsza warstwa ułożona, ostatnia to przypadek CLL z wybranych grup (albo „Z drillera” — wybór z ekranu CLL), nazwa i alg po zatrzymaniu; przycisk <strong>✗ Pomyłka</strong> (obok OK / +2 / DNF) dodaje przypadek do listy do powtórki, a źródło <strong>✗ Pomyłki</strong> w panelu losuje tylko je (przypadek znika z listy po ułożeniu bez pomyłki); dotknięcie wiersza pokazuje obrazek, nazwę i alg; <strong>Częściej wolne przypadki</strong> (domyślnie wł.) — przypadek, którego średnia z 5 ostatnich ułożeń jest o ponad 10% wolniejsza od średniej wszystkich, wypada 2× częściej (20%: 3×, 30%: 4×); przypadki bez czasów 2×; <strong>Warstwa</strong> — trening pierwszej warstwy z optymalnym rozwiązaniem i wyborem długości.</p>
             <p><strong>F2L</strong> — <strong>Cross ułożony</strong>: krzyż ułożony, reszta losowa;
               <strong>2 sloty</strong> / <strong>1 slot</strong> — dodatkowo 2 lub 3 losowo wybrane pary ułożone, do ułożenia ostatnie sloty i ostatnia warstwa.</p>
             <p>Trzymaj kostkę żółtym do góry i zielonym do przodu (biały krzyż na dole). „← Poprzedni” wraca do wcześniejszego scramble’a (np. żeby powtórzyć ułożenie), „Następny →” idzie dalej.</p>
@@ -503,10 +505,10 @@
     <script src="js/import.js?v=5"></script>
     <script src="js/game.js?v=1"></script>
     <script src="js/lib/min2phase.js?v=1"></script>
-    <script src="js/scrambler.js?v=5"></script>
+    <script src="js/scrambler.js?v=6"></script>
     <script src="js/recog.js?v=4"></script>
   <script src="js/app.js?v=9"></script>
-    <script src="js/scrambler-ui.js?v=15"></script>
+    <script src="js/scrambler-ui.js?v=16"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

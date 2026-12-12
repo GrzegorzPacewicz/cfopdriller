@@ -61,6 +61,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v3.6 (2026-12-12)
+- Scrambler 2x2 CLL: częściej wolne przypadki — waga wg średniej z 5 ostatnich ułożeń przypadku względem średniej wszystkich (>10%: ×2, >20%: ×3, >30%: ×4, bez czasów: ×2), lista najwolniejszych w panelu
+
 ### v3.5 (2026-12-12)
 - Scrambler 2x2 CLL: przypadek zapisywany przy ułożeniu (kolumna CLL na liście, obrazek + alg po dotknięciu wiersza), przycisk ✗ Pomyłka, źródło „✗ Pomyłki” — powtórka pomylonych przypadków
 
