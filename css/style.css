@@ -2736,3 +2736,5 @@ h3 {
 .chip.chip-miss { border: 1px solid #F59E0B; color: #F59E0B; }
 .chip.chip-miss.on { background: #F59E0B; color: #1a1200; }
 .scr-row-pen.four .btn { min-width: 0; padding-left: 0.25rem; padding-right: 0.25rem; }
+#scrambler-screen .scr-times td.scr-case { max-width: none; }
+.scr-penalty button { min-width: 56px; font-size: 0.95rem; }

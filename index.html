@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=24" />
+    <link rel="stylesheet" href="css/style.css?v=25" />
   </head>
   <body>
     <div id="app">
@@ -44,7 +44,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v3.6 | 2026-12-12</div>
+          <div>v3.7 | 2026-12-12</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -80,7 +80,6 @@
           <div id="scr-hint" class="scr-hint"></div>
         </div>
         <div id="scr-penalty" class="scr-penalty hidden" role="group" aria-label="Kara dla ostatniego ułożenia">
-          <button type="button" data-pen="0">OK</button>
           <button type="button" data-pen="2">+2</button>
           <button type="button" data-pen="dnf">DNF</button>
           <button type="button" id="scr-miss" class="scr-miss hidden" title="Nie rozpoznałem / zapomniałem alga — przypadek do powtórki">✗ Pomyłka</button>
@@ -478,12 +477,12 @@
               <strong>Długość</strong> — długość optymalnego krzyża (w XCross: optymalnego XCrossa); pierwsza liczba oznacza „ta lub krótsza”.
               <strong>Scramble: krótki</strong> (domyślnie) — miesza tylko to, co trzeba: w Krzyżu i +1 para zaczynasz od ułożonego krzyża (6–14 ruchów), w XCross i Całym F2L od ułożonego F2L (13–16 ruchów; po XCrossie dokończ F2L). <strong>Pełny</strong> — zwykły scramble z ułożonej kostki.
               Pod scramblem jest optymalne rozwiązanie (w XCross z nazwą slotu); „Rozwiązanie: przed / po” — widoczne od razu albo dopiero po ułożeniu.</p>
-            <p><strong>2x2</strong> (trzymanie jak w 3x3: żółty na górze, zielony z przodu): <strong>Pełny</strong> — losowy stan, scramble optymalny; <strong>CLL</strong> — pierwsza warstwa ułożona, ostatnia to przypadek CLL z wybranych grup (albo „Z drillera” — wybór z ekranu CLL), nazwa i alg po zatrzymaniu; przycisk <strong>✗ Pomyłka</strong> (obok OK / +2 / DNF) dodaje przypadek do listy do powtórki, a źródło <strong>✗ Pomyłki</strong> w panelu losuje tylko je (przypadek znika z listy po ułożeniu bez pomyłki); dotknięcie wiersza pokazuje obrazek, nazwę i alg; <strong>Częściej wolne przypadki</strong> (domyślnie wł.) — przypadek, którego średnia z 5 ostatnich ułożeń jest o ponad 10% wolniejsza od średniej wszystkich, wypada 2× częściej (20%: 3×, 30%: 4×); przypadki bez czasów 2×; <strong>Warstwa</strong> — trening pierwszej warstwy z optymalnym rozwiązaniem i wyborem długości.</p>
+            <p><strong>2x2</strong> (trzymanie jak w 3x3: żółty na górze, zielony z przodu): <strong>Pełny</strong> — losowy stan, scramble optymalny; <strong>CLL</strong> — pierwsza warstwa ułożona, ostatnia to przypadek CLL z wybranych grup (albo „Z drillera” — wybór z ekranu CLL), nazwa przypadku na liście czasów (kolumna CLL), obrazek i alg po dotknięciu wiersza; przycisk <strong>✗ Pomyłka</strong> (obok +2 / DNF) dodaje przypadek do listy do powtórki, a źródło <strong>✗ Pomyłki</strong> w panelu losuje tylko je (przypadek znika z listy po ułożeniu bez pomyłki); dotknięcie wiersza pokazuje obrazek, nazwę i alg; <strong>Częściej wolne przypadki</strong> (domyślnie wł.) — przypadek, którego średnia z 5 ostatnich ułożeń jest o ponad 10% wolniejsza od średniej wszystkich, wypada 2× częściej (20%: 3×, 30%: 4×); przypadki bez czasów 2×; <strong>Warstwa</strong> — trening pierwszej warstwy z optymalnym rozwiązaniem i wyborem długości.</p>
             <p><strong>F2L</strong> — <strong>Cross ułożony</strong>: krzyż ułożony, reszta losowa;
               <strong>2 sloty</strong> / <strong>1 slot</strong> — dodatkowo 2 lub 3 losowo wybrane pary ułożone, do ułożenia ostatnie sloty i ostatnia warstwa.</p>
             <p>Trzymaj kostkę żółtym do góry i zielonym do przodu (biały krzyż na dole). „← Poprzedni” wraca do wcześniejszego scramble’a (np. żeby powtórzyć ułożenie), „Następny →” idzie dalej.</p>
             <p>Start: przytrzymaj (czas zielony) i puść; stop: dotknięcie. Z inspekcją: dotknięcie startuje 15 s inspekcji (po 15 s pokazuje +2, po 17 s DNF — tylko informacyjnie).
-              Tabela na dole: obecne i najlepsze czas/mo3/ao5/ao12 oraz lista ułożeń. Po zatrzymaniu: <strong>OK / +2 / DNF</strong> dla ostatniego ułożenia; dotknięcie wiersza na liście — kara albo usunięcie czasu. Średnie według WCA (jeden DNF w ao5/ao12 odpada jako najgorszy, dwa dają DNF).</p>
+              Tabela na dole: obecne i najlepsze czas/mo3/ao5/ao12 oraz lista ułożeń. Po zatrzymaniu: <strong>+2 / DNF</strong> dla ostatniego ułożenia (ponowne dotknięcie cofa karę); dotknięcie wiersza na liście — kara albo usunięcie czasu. Średnie według WCA (jeden DNF w ao5/ao12 odpada jako najgorszy, dwa dają DNF).</p>
             <p><strong>Sesje</strong> — każdy wariant ma własne. Codziennie automatycznie zaczyna się nowa (nazwana datą). Menu ⋯ obok sesji: nowa sesja, zmiana nazwy, scalanie kilku sesji w jedną, usuwanie. Podsumowanie wszystkich sesji jest w Statystykach, w zakładce Scrambler.</p>
           </section>
           <section>
@@ -508,7 +507,7 @@
     <script src="js/scrambler.js?v=6"></script>
     <script src="js/recog.js?v=4"></script>
   <script src="js/app.js?v=9"></script>
-    <script src="js/scrambler-ui.js?v=16"></script>
+    <script src="js/scrambler-ui.js?v=17"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

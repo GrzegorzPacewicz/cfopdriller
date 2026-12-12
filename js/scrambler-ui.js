@@ -121,7 +121,9 @@ const Scr = (() => {
         current = scrHistory[pos];
         el('scr-scramble').textContent = current.scramble;
         el('scr-solution').innerHTML = solBefore() && hasSolution() ? solutionHTML(current) : '';
-        el('scr-hint').textContent = (current.short ? `Od ułożonego ${current.from === 'f2l' ? 'F2L' : 'krzyża'} · ` : '') + `stop po ${Scrambler.VARIANTS[current.variant].stopAfter}`;
+        const stopAfter = Scrambler.VARIANTS[current.variant].stopAfter;
+        el('scr-hint').textContent = (current.short ? `Od ułożonego ${current.from === 'f2l' ? 'F2L' : 'krzyża'}` : '') +
+            (stopAfter === 'całej kostce' ? '' : `${current.short ? ' · ' : ''}stop po ${stopAfter}`);
         el('btn-scr-prev').disabled = pos <= 0;
         el('scr-net').innerHTML = current.facelets ? Scrambler.netSVG(current.facelets, 300) : '';
         setTimerText('0.00');
@@ -264,7 +266,7 @@ const Scr = (() => {
         const solved = current;
         newScramble();
         setTimerText(shown, 'done');
-        if (solved && solved.hint && (solved.hint.kind === 'cll' || !solBefore())) el('scr-solution').innerHTML = solutionHTML(solved, 'Poprzedni · ');
+        if (solved && solved.hint && solved.hint.kind !== 'cll' && !solBefore()) el('scr-solution').innerHTML = solutionHTML(solved, 'Poprzedni · ');
     }
 
     function cancel() {
@@ -530,12 +532,12 @@ const Scr = (() => {
         const best = bestOf(times);
         const isCll = variant() === 'c2';
         const th = document.querySelector('.scr-times thead tr');
-        if (th) th.lastElementChild.textContent = isCll ? 'CLL' : 'ao12';
+        if (th) th.innerHTML = isCll ? '<th>#</th><th>czas</th><th>CLL</th>' : '<th>#</th><th>czas</th><th>ao5</th><th>ao12</th>';
         el('scr-times').innerHTML = solves.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => `
             <tr class="scr-row ${times[i] === best ? 'best' : ''} ${x.penalty === 'dnf' ? 'dnf' : ''}" data-id="${x.id}">
-                <td>${i + 1}</td><td>${fmtSolve(x)}</td><td>${fmtT(series.ao5[i])}</td>${isCll
+                <td>${i + 1}</td><td>${fmtSolve(x)}</td>${isCll
                     ? `<td class="scr-case ${x.miss ? 'miss' : ''}">${x.cll ? (x.miss ? '✗ ' : '') + escapeHtml(x.cll.name) : '-'}</td>`
-                    : `<td>${fmtT(series.ao12[i])}</td>`}
+                    : `<td>${fmtT(series.ao5[i])}</td><td>${fmtT(series.ao12[i])}</td>`}
             </tr>`).join('');
         renderSessionSelect();
         return times;
@@ -649,9 +651,10 @@ const Scr = (() => {
             }
             const b = e.target.closest('[data-pen]');
             if (!b || !lastSolveId || busy()) return;
-            await setPenalty(lastSolveId, b.dataset.pen);
-            showPenaltyBar(b.dataset.pen, el('scr-miss').classList.contains('active'));
-            if (b.dataset.pen === 'dnf') el('scr-delta').textContent = '';
+            const pen = b.classList.contains('active') ? '0' : b.dataset.pen;   // ponowne dotknięcie cofa
+            await setPenalty(lastSolveId, pen);
+            showPenaltyBar(pen, el('scr-miss').classList.contains('active'));
+            if (pen === 'dnf') el('scr-delta').textContent = '';
         });
         el('scr-row-modal').addEventListener('click', async e => {
             if (e.target.id === 'scr-row-modal' || e.target.closest('[data-close]')) { closeRowMenu(); return; }
