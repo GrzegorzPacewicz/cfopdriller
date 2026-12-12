@@ -2719,3 +2719,20 @@ h3 {
 .recog-bar .segmented button { min-height: 44px; padding: 0 1rem; }
 #recog-stop { min-height: 44px; }
 .case-hidden { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 5rem; color: var(--text-secondary); opacity: 0.35; }
+
+/* Pomyłka (CLL) */
+.scr-penalty .scr-miss { color: #F59E0B; }
+.scr-penalty .scr-miss.active { border-color: #F59E0B; color: #F59E0B; background: rgba(245, 158, 11, 0.12); }
+.scr-row-pen.four { grid-template-columns: repeat(4, 1fr); }
+.scr-row-pen .scr-row-miss { color: #F59E0B; }
+.scr-row-pen .scr-row-miss.active { outline: 2px solid #F59E0B; }
+.scr-row-case { display: flex; align-items: center; gap: 0.8rem; margin: 0.3rem 0; }
+.scr-row-case svg { width: 110px; height: 110px; flex: none; }
+.scr-row-case.hidden { display: none; }
+.scr-row-cname { font-weight: 700; font-size: 1.05rem; color: var(--text-heading); }
+.scr-row-calg { font-family: monospace; color: var(--text-secondary); margin-top: 0.25rem; }
+#scrambler-screen .scr-times td.scr-case { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 9rem; }
+#scrambler-screen .scr-times td.scr-case.miss { color: #F59E0B; }
+.chip.chip-miss { border: 1px solid #F59E0B; color: #F59E0B; }
+.chip.chip-miss.on { background: #F59E0B; color: #1a1200; }
+.scr-row-pen.four .btn { min-width: 0; padding-left: 0.25rem; padding-right: 0.25rem; }

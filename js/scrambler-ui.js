@@ -13,7 +13,8 @@ const Scr = (() => {
     let holdReady = false;
     let lastTouchAt = 0;
     let sessionId = null;
-    let lastSolveId = null;      // ostatnie ułożenie (pasek OK / +2 / DNF)
+    let lastSolveId = null;
+    let lastSolveCll = false;      // ostatnie ułożenie (pasek OK / +2 / DNF)
     let rowSolveId = null;       // ułożenie wybrane z listy        // bieżąca sesja wariantu
 
     const el = id => document.getElementById(id);
@@ -26,6 +27,13 @@ const Scr = (() => {
     // CLL 2x2: przypadki z zestawu „cll” (wybrane grupy albo wybór z drillera)
     const cllGroups = () => { try { return JSON.parse(localStorage.getItem('scrCllGroups') || '[]'); } catch (e) { return []; } };
     let cllAll = [];
+    // Pomyłki CLL: nazwy przypadków do powtórki (localStorage scrCllMiss)
+    const missList = () => { try { return JSON.parse(localStorage.getItem('scrCllMiss') || '[]'); } catch (e) { return []; } };
+    function setMiss(name, on) {
+        const l = missList().filter(n => n !== name);
+        if (on) l.push(name);
+        localStorage.setItem('scrCllMiss', JSON.stringify(l));
+    }
     async function loadCll() {
         cllAll = await getCasesBySet('cll');
         const g = cllGroups();
@@ -34,6 +42,10 @@ const Scr = (() => {
             let sel = [];
             try { sel = JSON.parse(localStorage.getItem('selection:cll') || '[]'); } catch (e) { /* */ }
             list = cllAll.filter(c => sel.includes(c.id));
+        } else if (g.includes('__miss')) {
+            const m = missList();
+            list = cllAll.filter(c => m.includes(c.name));
+            if (!list.length) list = cllAll;   // brak pomyłek — wszystkie
         } else if (g.length) list = cllAll.filter(c => g.includes(c.group));
         Scrambler.setCllCases(list.map(c => ({ name: c.name, group: c.group, alg: c.caseAlg })));
     }
@@ -126,7 +138,9 @@ const Scr = (() => {
         el('scr-cll-groups').innerHTML = cllAll.length
             ? `<button type="button" class="chip ${g.length === 0 ? 'on' : ''}" data-cllg="">Wszystkie</button>` +
               groups.map(x => `<button type="button" class="chip ${g.includes(x) ? 'on' : ''}" data-cllg="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join('') +
-              `<button type="button" class="chip ${g.includes('__driller') ? 'on' : ''}" data-cllg="__driller">Z drillera</button>`
+              `<button type="button" class="chip ${g.includes('__driller') ? 'on' : ''}" data-cllg="__driller">Z drillera</button>` +
+              `<button type="button" class="chip chip-miss ${g.includes('__miss') ? 'on' : ''}" data-cllg="__miss">✗ Pomyłki (${missList().length})</button>` +
+              (g.includes('__miss') ? `<div class="scr-sheet-note">${missList().length ? `Do powtórki: ${missList().map(escapeHtml).join(', ')}. Przypadek znika z listy po ułożeniu bez pomyłki.` : 'Brak pomyłek — losowane są wszystkie przypadki.'}</div>` : '')
             : '<span class="scr-sheet-note">Brak przypadków CLL — zaimportuj arkusz „cll” (Import w menu).</span>';
         const lens = Scrambler.LENGTHS[lenKind()];
         el('scr-len').classList.toggle('hidden', !hasLen());
@@ -146,7 +160,7 @@ const Scr = (() => {
         // pasek u góry: co jest ustawione
         const parts = [is2 ? `2x2 ${V[variant()].short}` : cross ? V[variant()].short : (variant() === 'cross' ? 'F2L' : V[variant()].short)];
         if (mode() === 'f2l') parts.push('krzyż ułożony');
-        if (variant() === 'c2') parts.push(g.includes('__driller') ? 'z drillera' : g.length ? g.join(', ') : 'wszystkie');
+        if (variant() === 'c2') parts.push(g.includes('__driller') ? 'z drillera' : g.includes('__miss') ? 'pomyłki' : g.length ? g.join(', ') : 'wszystkie');
         if (variant() === 'l2') { const w = want(); parts.push(w === 0 ? 'losowa' : w === lens[0] ? `≤${w}` : `${w} ruchów`); }
         if (cross) {
             parts.push(shortOn() ? 'krótki' : 'pełny');
@@ -206,7 +220,11 @@ const Scr = (() => {
             if (dayKey((await getSession(sessionId))?.lastUsed || 0) !== dayKey(Date.now())) await resolveSession(current.variant);
             const prevSolve = (await sessionSolves()).pop();
             const prev = prevSolve ? effTime(prevSolve) : undefined;
-            lastSolveId = await addSolve({ variant: current.variant, time, scramble: current.scramble, date: Date.now(), sessionId, ...(current.hint ? { opt: current.hint.moves.length } : {}) });
+            const cll = current.hint && current.hint.kind === 'cll' ? { name: current.hint.name, group: current.hint.group, alg: current.hint.moves.join(' ') } : null;
+            lastSolveId = await addSolve({ variant: current.variant, time, scramble: current.scramble, date: Date.now(), sessionId,
+                ...(current.hint && !cll ? { opt: current.hint.moves.length } : {}), ...(cll ? { cll, miss: false } : {}) });
+            lastSolveCll = !!cll;
+            if (cll && missList().includes(cll.name)) { setMiss(cll.name, false); if (cllGroups().includes('__miss')) await loadCll(); }
             const sess = await getSession(sessionId);
             if (sess) await putSession({ ...sess, lastUsed: Date.now() });
             saveDailyStats([time]);
@@ -390,9 +408,23 @@ const Scr = (() => {
     }
 
     // ---------- Kary (+2 / DNF) ----------
-    function showPenaltyBar(pen = 0) {
+    function showPenaltyBar(pen = 0, miss = false) {
         el('scr-penalty').classList.remove('hidden');
         el('scr-penalty').querySelectorAll('[data-pen]').forEach(b => b.classList.toggle('active', String(pen) === b.dataset.pen));
+        el('scr-miss').classList.toggle('hidden', !lastSolveCll);
+        el('scr-miss').classList.toggle('active', !!miss);
+    }
+
+    async function toggleMiss(id) {
+        const x = (await getSolves(sessionVariantKey())).find(z => z.id === id);
+        if (!x || !x.cll) return null;
+        const miss = !x.miss;
+        await putSolve({ ...x, miss });
+        setMiss(x.cll.name, miss);
+        if (cllGroups().includes('__miss')) await loadCll();
+        renderControls();
+        await renderStats();
+        return miss;
     }
 
     function hidePenaltyBar() {
@@ -410,8 +442,15 @@ const Scr = (() => {
         const x = (await getSolves(sessionVariantKey())).find(z => z.id === id);
         if (!x) return;
         rowSolveId = id;
-        el('scr-row-title').textContent = fmtSolve(x);
-        el('scr-row-scramble').textContent = x.scramble;
+        el('scr-row-title').textContent = fmtSolve(x) + (x.miss ? ' · pomyłka' : '');
+        el('scr-row-scramble').textContent = (x.cll ? 'Scramble: ' : '') + x.scramble;
+        el('scr-row-case').innerHTML = x.cll
+            ? `${Cube.caseSVG(x.cll.alg, 'cll', 0, 120)}<div><div class="scr-row-cname">${escapeHtml(x.cll.name)}</div><div class="scr-row-calg">${escapeHtml(x.cll.alg)}</div></div>`
+            : '';
+        el('scr-row-case').classList.toggle('hidden', !x.cll);
+        el('scr-row-miss').classList.toggle('hidden', !x.cll);
+        el('scr-row-miss').classList.toggle('active', !!x.miss);
+        el('scr-row-modal').querySelector('.scr-row-pen').classList.toggle('four', !!x.cll);
         el('scr-row-modal').querySelectorAll('[data-pen]').forEach(b =>
             b.classList.toggle('active', String(x.penalty || 0) === b.dataset.pen));
         el('scr-row-modal').classList.add('active');
@@ -463,9 +502,14 @@ const Scr = (() => {
         el('scr-summary').innerHTML = `${sess ? `<span class="scr-sname">${escapeHtml(sess.name)}</span> · ` : ''}Ułożenia: <strong>${times.length}</strong> · śr. <strong>${fmtT(meanOk(times))}</strong>` +
             (dnfs ? ` · ✓ ${successRate(times)}` : '');
         const best = bestOf(times);
+        const isCll = variant() === 'c2';
+        const th = document.querySelector('.scr-times thead tr');
+        if (th) th.lastElementChild.textContent = isCll ? 'CLL' : 'ao12';
         el('scr-times').innerHTML = solves.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => `
             <tr class="scr-row ${times[i] === best ? 'best' : ''} ${x.penalty === 'dnf' ? 'dnf' : ''}" data-id="${x.id}">
-                <td>${i + 1}</td><td>${fmtSolve(x)}</td><td>${fmtT(series.ao5[i])}</td><td>${fmtT(series.ao12[i])}</td>
+                <td>${i + 1}</td><td>${fmtSolve(x)}</td><td>${fmtT(series.ao5[i])}</td>${isCll
+                    ? `<td class="scr-case ${x.miss ? 'miss' : ''}">${x.cll ? (x.miss ? '✗ ' : '') + escapeHtml(x.cll.name) : '-'}</td>`
+                    : `<td>${fmtT(series.ao12[i])}</td>`}
             </tr>`).join('');
         renderSessionSelect();
         return times;
@@ -493,8 +537,8 @@ const Scr = (() => {
             const v = b.dataset.cllg;
             let g = cllGroups();
             if (!v) g = [];
-            else if (v === '__driller') g = g.includes('__driller') ? [] : ['__driller'];
-            else { g = g.filter(x => x !== '__driller'); g = g.includes(v) ? g.filter(x => x !== v) : [...g, v]; }
+            else if (v === '__driller' || v === '__miss') g = g.includes(v) ? [] : [v];
+            else { g = g.filter(x => x !== '__driller' && x !== '__miss'); g = g.includes(v) ? g.filter(x => x !== v) : [...g, v]; }
             localStorage.setItem('scrCllGroups', JSON.stringify(g));
             await loadCll();
             renderControls();
@@ -564,14 +608,26 @@ const Scr = (() => {
             openRowMenu(Number(row.dataset.id));
         });
         el('scr-penalty').addEventListener('click', async e => {
+            if (e.target.closest('#scr-miss')) {
+                if (!lastSolveId || busy()) return;
+                const m = await toggleMiss(lastSolveId);
+                if (m !== null) el('scr-miss').classList.toggle('active', m);
+                return;
+            }
             const b = e.target.closest('[data-pen]');
             if (!b || !lastSolveId || busy()) return;
             await setPenalty(lastSolveId, b.dataset.pen);
-            showPenaltyBar(b.dataset.pen);
+            showPenaltyBar(b.dataset.pen, el('scr-miss').classList.contains('active'));
             if (b.dataset.pen === 'dnf') el('scr-delta').textContent = '';
         });
         el('scr-row-modal').addEventListener('click', async e => {
             if (e.target.id === 'scr-row-modal' || e.target.closest('[data-close]')) { closeRowMenu(); return; }
+            if (e.target.closest('#scr-row-miss') && rowSolveId) {
+                const m = await toggleMiss(rowSolveId);
+                if (rowSolveId === lastSolveId && m !== null) el('scr-miss').classList.toggle('active', m);
+                closeRowMenu();
+                return;
+            }
             const pen = e.target.closest('[data-pen]');
             if (pen && rowSolveId) {
                 await setPenalty(rowSolveId, pen.dataset.pen);

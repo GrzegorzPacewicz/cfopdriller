@@ -61,6 +61,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v3.5 (2026-12-12)
+- Scrambler 2x2 CLL: przypadek zapisywany przy ułożeniu (kolumna CLL na liście, obrazek + alg po dotknięciu wiersza), przycisk ✗ Pomyłka, źródło „✗ Pomyłki” — powtórka pomylonych przypadków
+
 ### v3.4 (2026-12-11)
 - CLL: setup losowany spośród wielu krótkich rozwiązań (inny za każdym razem); w treningu CLL setup domyślnie włączony, obrazek ukryty do zatrzymania czasu (ustawienie „Obrazek do zatrzymania czasu”)
 - Scrambler 2x2 CLL: różne scramble dla tego samego przypadku
