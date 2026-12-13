@@ -2798,3 +2798,10 @@ h3 {
 .pv-bottom { gap: 0.4rem; padding-bottom: calc(1rem + var(--safe-bottom)); }
 .pv-stage button { min-height: 44px; font-size: 0.9rem; }
 .pv-nav .btn { margin-top: 0; min-height: 48px; padding: 0.6rem 0.5rem; font-size: 1rem; }
+/* Ekran wyboru przypadków: przyciski akcji przypięte na dole (v3.10) */
+.subset-actions { position: sticky; bottom: 0; z-index: 5; margin-top: auto; background: var(--bg-primary); padding: 0.5rem 0 calc(0.5rem + var(--safe-bottom)); border-top: 1px solid var(--bg-card); }
+.subset-actions .start-buttons { margin-top: 0; gap: 0.5rem; }
+.subset-actions .start-buttons + .start-buttons { margin-top: 0.5rem; }
+.subset-actions .btn-large { margin-top: 0; padding: 0.8rem 1rem; font-size: 1.15rem; min-height: 52px; }
+.subset-actions .btn-recog { margin-top: 0; }
+.subset-actions .cll-train-note { margin: 0.4rem 0 0; }

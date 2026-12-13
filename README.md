@@ -61,6 +61,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v3.10 (2026-12-13)
+- Wybór przypadków: przyciski Start / Nauka / Podgląd / Rozpoznawanie / Statystyki przypięte na dole ekranu — widoczne bez przewijania
+
 ### v3.9 (2026-12-13)
 - CLL Podgląd: mieści się na ekranie telefonu (mniejszy obrazek i czcionki, przyciski nie chowają się pod paskiem systemu)
 
