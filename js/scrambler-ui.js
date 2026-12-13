@@ -24,52 +24,100 @@ const Scr = (() => {
     const hasLen = () => mode() === 'cross' || variant() === 'l2';
     const want = () => (hasLen() ? Number(localStorage.getItem(`scrLen:${lenKind()}`) || 0) : 0);
     const hasSolution = () => mode() === 'cross' || variant() === 'l2';
-    // CLL 2x2: przypadki z zestawu „cll” (wybrane grupy albo wybór z drillera)
-    const cllGroups = () => { try { return JSON.parse(localStorage.getItem('scrCllGroups') || '[]'); } catch (e) { return []; } };
-    let cllAll = [];
-    // Pomyłki CLL: nazwy przypadków do powtórki (localStorage scrCllMiss)
-    const missList = () => { try { return JSON.parse(localStorage.getItem('scrCllMiss') || '[]'); } catch (e) { return []; } };
-    function setMiss(name, on) {
-        const l = missList().filter(n => n !== name);
-        if (on) l.push(name);
-        localStorage.setItem('scrCllMiss', JSON.stringify(l));
-    }
-    async function loadCll() {
-        cllAll = await getCasesBySet('cll');
-        const g = cllGroups();
-        let list = cllAll;
-        if (g.includes('__driller')) {
-            let sel = [];
-            try { sel = JSON.parse(localStorage.getItem('selection:cll') || '[]'); } catch (e) { /* */ }
-            list = cllAll.filter(c => sel.includes(c.id));
-        } else if (g.includes('__miss')) {
-            const m = missList();
-            list = cllAll.filter(c => m.includes(c.name));
-            if (!list.length) list = cllAll;   // brak pomyłek — wszystkie
-        } else if (g.length) list = cllAll.filter(c => g.includes(c.group));
-        // Częściej wolne przypadki: średnia z 5 ostatnich ułożeń przypadku vs średnia wszystkich przypadków
-        cllSlow = [];
-        const weights = {};
-        if (weightedOn()) {
-            const solves = (await getSolves('c2')).filter(x => x.cll);
-            const by = {};
-            for (const x of solves) { const t = effTime(x); if (Number.isFinite(t)) (by[x.cll.name] = by[x.cll.name] || []).push(t); }
-            const avg = {};
-            for (const n in by) { const l = by[n].slice(-5); if (l.length >= 2) avg[n] = l.reduce((a, b) => a + b, 0) / l.length; }
-            const vals = Object.values(avg);
-            const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-            for (const c of list) {
-                if (!(c.name in avg)) { weights[c.name] = 2; continue; }
-                const over = mean ? avg[c.name] / mean - 1 : 0;
-                weights[c.name] = over >= 0.3 ? 4 : over >= 0.2 ? 3 : over >= 0.1 ? 2 : 1;
-                if (over >= 0.1) cllSlow.push({ name: c.name, over });
-            }
-            cllSlow.sort((a, b) => b.over - a.over);
-        }
-        Scrambler.setCllCases(list.map(c => ({ name: c.name, group: c.group, alg: c.caseAlg, w: weights[c.name] || 1 })));
-    }
+    // CLL: przypadki z zestawu „cll” — źródło: wszystkie / grupy / etap nauki / pomyłki
+    const cllGroups = () => {
+        let g = [];
+        try { g = JSON.parse(localStorage.getItem('scrCllGroups') || '[]'); } catch (e) { /* */ }
+        return g.filter(x => x !== '__driller');   // dawne źródło „Z drillera” → wszystkie
+    };
+    const SPECIAL = ['__learn', '__mastered', '__miss'];
+    let cllAll = [];      // przypadki z wynikami ze scramblera (withScrResults)
+    let cllList = [];     // przypadki bieżącego źródła
+    let cllCopies = {};   // id → liczba kopii w talii
     let cllSlow = [];
+    let solveCount = 0;   // ułożenia CLL od wejścia na ekran (powroty pomyłek)
+    let missQueue = [];   // [{id, at}] — pomyłka wraca po 2–3 ułożeniach
+    let lastPicked = null;
     const weightedOn = () => localStorage.getItem('scrCllWeighted') !== 'off';
+    const missCases = () => cllAll.filter(c => c.scr.missStreak !== null);
+
+    async function loadCll() {
+        const base = await getCasesBySet('cll');
+        const det = analyzeSet(await withScrResults(base)).details;
+        cllAll = det;
+        const g = cllGroups();
+        let list = det;
+        if (g.includes('__learn')) list = det.filter(c => stageOf(c) === 'learning');
+        else if (g.includes('__mastered')) list = det.filter(c => stageOf(c) === 'mastered');
+        else if (g.includes('__miss')) list = missCases();
+        else if (g.length) list = det.filter(c => g.includes(c.group));
+        if (!list.length) list = det;   // puste źródło — wszystkie
+        cllList = list;
+        // Kopie w talii: wolne (odchylenie od średniej wszystkich przypadków), niestabilne, pomyłki
+        cllSlow = [];
+        cllCopies = {};
+        const avg = d => (d.results.length >= 2 ? mean(d.results.slice(-5)) : null);
+        const avgs = det.map(avg).filter(v => v !== null);
+        const m = avgs.length ? mean(avgs) : 0, sd = avgs.length > 1 ? std(avgs) : 0;
+        for (const c of list) {
+            let n = 1;
+            if (weightedOn()) {
+                const v = avg(c);
+                if (v === null) n = 2;
+                else {
+                    const z = sd ? (v - m) / sd : 0;
+                    n = z > 1.5 ? 4 : z > 1 ? 3 : z > 0.5 ? 2 : 1;
+                    if (z > 0.5) cllSlow.push({ name: c.name, over: v / m - 1 });
+                }
+                if (c.states.includes('unstable')) n++;
+            }
+            if (c.scr.missStreak !== null) n += 2;
+            cllCopies[c.id] = n;
+        }
+        cllSlow.sort((x, y) => y.over - x.over);
+        Scrambler.setCllCases(list.map(c => ({ id: c.id, name: c.name, group: c.group, alg: c.caseAlg, w: cllCopies[c.id] })), pickCll);
+    }
+
+    // Talia: każdy przypadek źródła raz (+ kopie), losowanie bez powtórzeń; nowa talia po wyczerpaniu,
+    // po zmianie źródła / wag i w nowej sesji
+    const deckKey = () => [sessionId, cllGroups().join(','), weightedOn()].join('|');
+    function loadDeck() {
+        try { const d = JSON.parse(localStorage.getItem('scrCllDeck') || 'null'); if (d && d.key === deckKey()) return d; } catch (e) { /* */ }
+        return { key: deckKey(), cards: [] };
+    }
+    function buildDeck() {
+        const cards = [];
+        for (const c of cllList) for (let i = 0; i < (cllCopies[c.id] || 1); i++) cards.push(c.id);
+        for (let i = cards.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cards[i], cards[j]] = [cards[j], cards[i]]; }
+        return cards;
+    }
+    function pickCll() {
+        const byId = new Map(cllList.map(c => [c.id, c]));
+        const toCase = c => ({ id: c.id, name: c.name, group: c.group, alg: c.caseAlg });
+        const qi = missQueue.findIndex(q => q.at <= solveCount && byId.has(q.id));
+        if (qi >= 0) {
+            const c = byId.get(missQueue.splice(qi, 1)[0].id);
+            lastPicked = c.id;
+            return toCase(c);
+        }
+        const d = loadDeck();
+        for (let guard = 0; guard < 1000; guard++) {
+            if (!d.cards.length) d.cards = buildDeck();
+            if (!d.cards.length) return null;
+            let k = d.cards.length - 1;
+            // bez tego samego przypadku dwa razy z rzędu, jeśli się da
+            if (d.cards[k] === lastPicked && cllList.length > 1) {
+                const j = d.cards.findIndex(id => id !== lastPicked);
+                if (j >= 0) k = j;
+            }
+            const id = d.cards.splice(k, 1)[0];
+            if (!byId.has(id)) continue;
+            localStorage.setItem('scrCllDeck', JSON.stringify(d));
+            lastPicked = id;
+            return toCase(byId.get(id));
+        }
+        return null;
+    }
     const solBefore = () => localStorage.getItem('scrSolWhen') !== 'after';
     const shortOn = () => mode() === 'cross' && localStorage.getItem('scrShort') !== 'off';
     const inspectionOn = () => localStorage.getItem('scrInspection') === 'on';
@@ -85,10 +133,11 @@ const Scr = (() => {
         el('scr-scramble').textContent = 'Generuję…';
         scrHistory = [];
         pos = -1;
-        setTimeout(async () => { await loadCll(); renderControls(); newScramble(); await resolveSession(variant()); renderStats(); }, 30);
+        setTimeout(async () => { await resolveSession(variant()); await loadCll(); renderControls(); newScramble(); renderStats(); }, 30);
     }
 
     function prefetch() {
+        if (variant() === 'c2') return;   // CLL: przypadek z talii dobierany dopiero przy generowaniu
         setTimeout(() => {
             try { next = Scrambler.generate(variant(), want(), shortOn()); } catch (e) { next = null; }
         }, 50);
@@ -158,17 +207,22 @@ const Scr = (() => {
         const groups = [...new Set(cllAll.map(c => c.group).filter(Boolean))];
         const g = cllGroups();
         el('scr-cll').classList.toggle('hidden', variant() !== 'c2');
+        const nLearn = cllAll.filter(c => stageOf(c) === 'learning').length, nMast = cllAll.filter(c => stageOf(c) === 'mastered').length;
+        const misses = missCases();
         el('scr-cll-groups').innerHTML = cllAll.length
             ? `<button type="button" class="chip ${g.length === 0 ? 'on' : ''}" data-cllg="">Wszystkie</button>` +
               groups.map(x => `<button type="button" class="chip ${g.includes(x) ? 'on' : ''}" data-cllg="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join('') +
-              `<button type="button" class="chip ${g.includes('__driller') ? 'on' : ''}" data-cllg="__driller">Z drillera</button>` +
-              `<button type="button" class="chip chip-miss ${g.includes('__miss') ? 'on' : ''}" data-cllg="__miss">✗ Pomyłki (${missList().length})</button>` +
-              (g.includes('__miss') ? `<div class="scr-sheet-note">${missList().length ? `Do powtórki: ${missList().map(escapeHtml).join(', ')}. Przypadek znika z listy po ułożeniu bez pomyłki.` : 'Brak pomyłek — losowane są wszystkie przypadki.'}</div>` : '')
+              `<button type="button" class="chip chip-learn ${g.includes('__learn') ? 'on' : ''}" data-cllg="__learn">Uczę się (${nLearn})</button>` +
+              `<button type="button" class="chip ${g.includes('__mastered') ? 'on' : ''}" data-cllg="__mastered">Opanowane (${nMast})</button>` +
+              `<button type="button" class="chip chip-miss ${g.includes('__miss') ? 'on' : ''}" data-cllg="__miss">✗ Pomyłki (${misses.length})</button>` +
+              (g.includes('__miss') ? `<div class="scr-sheet-note">${misses.length ? `Do powtórki: ${misses.map(c => `${escapeHtml(c.name)} (${c.scr.missStreak}/${MISS_CLEAR})`).join(', ')}. Przypadek znika z listy po ${MISS_CLEAR} poprawnych ułożeniach z rzędu.` : 'Brak pomyłek — losowane są wszystkie przypadki.'}</div>` : '') +
+              ((g.includes('__learn') && !nLearn) || (g.includes('__mastered') && !nMast) ? '<div class="scr-sheet-note">Brak przypadków w tym etapie — losowane są wszystkie. Etap ustawiasz w drillerze: CLL → Podgląd.</div>' : '') +
+              `<div class="scr-sheet-note">Talia: każdy przypadek raz w rundzie, wolne i niestabilne częściej. Pomyłki wracają po 2–3 ułożeniach.</div>`
             : '<span class="scr-sheet-note">Brak przypadków CLL — zaimportuj arkusz „cll” (Import w menu).</span>';
         el('scr-cll-weighted').setAttribute('aria-checked', String(weightedOn()));
         el('scr-cll-slow').textContent = !weightedOn() ? '' : cllSlow.length
             ? `Najwolniejsze: ${cllSlow.slice(0, 5).map(x => `${x.name} +${Math.round(x.over * 100)}%`).join(', ')}`
-            : 'Na razie brak przypadków wolniejszych o ponad 10% od średniej.';
+            : 'Na razie brak przypadków wyraźnie wolniejszych od średniej.';
         const lens = Scrambler.LENGTHS[lenKind()];
         el('scr-len').classList.toggle('hidden', !hasLen());
         el('scr-len-label').textContent = { xcross: 'Długość XCrossa', layer: 'Długość warstwy' }[lenKind()] || 'Długość krzyża';
@@ -185,9 +239,9 @@ const Scr = (() => {
         el('btn-scr-net').setAttribute('aria-checked', String(netOn()));
         el('scr-net').classList.toggle('hidden', !netOn() || is2);
         // pasek u góry: co jest ustawione
-        const parts = [is2 ? `2x2 ${V[variant()].short}` : cross ? V[variant()].short : (variant() === 'cross' ? 'F2L' : V[variant()].short)];
+        const parts = [variant() === 'c2' ? 'CLL' : is2 ? `2x2 ${V[variant()].short}` : cross ? V[variant()].short : (variant() === 'cross' ? 'F2L' : V[variant()].short)];
         if (mode() === 'f2l') parts.push('krzyż ułożony');
-        if (variant() === 'c2') parts.push(g.includes('__driller') ? 'z drillera' : g.includes('__miss') ? 'pomyłki' : g.length ? g.join(', ') : 'wszystkie');
+        if (variant() === 'c2') parts.push(g.includes('__learn') ? 'uczę się' : g.includes('__mastered') ? 'opanowane' : g.includes('__miss') ? 'pomyłki' : g.length ? g.join(', ') : 'wszystkie');
         if (variant() === 'l2') { const w = want(); parts.push(w === 0 ? 'losowa' : w === lens[0] ? `≤${w}` : `${w} ruchów`); }
         if (cross) {
             parts.push(shortOn() ? 'krótki' : 'pełny');
@@ -247,12 +301,11 @@ const Scr = (() => {
             if (dayKey((await getSession(sessionId))?.lastUsed || 0) !== dayKey(Date.now())) await resolveSession(current.variant);
             const prevSolve = (await sessionSolves()).pop();
             const prev = prevSolve ? effTime(prevSolve) : undefined;
-            const cll = current.hint && current.hint.kind === 'cll' ? { name: current.hint.name, group: current.hint.group, alg: current.hint.moves.join(' ') } : null;
+            const cll = current.hint && current.hint.kind === 'cll' ? { id: current.hint.id, name: current.hint.name, group: current.hint.group, alg: current.hint.moves.join(' ') } : null;
             lastSolveId = await addSolve({ variant: current.variant, time, scramble: current.scramble, date: Date.now(), sessionId,
                 ...(current.hint && !cll ? { opt: current.hint.moves.length } : {}), ...(cll ? { cll, miss: false } : {}) });
             lastSolveCll = !!cll;
-            if (cll && missList().includes(cll.name)) setMiss(cll.name, false);
-            if (cll) { await loadCll(); next = null; }
+            if (cll) { solveCount++; await loadCll(); next = null; }
             const sess = await getSession(sessionId);
             if (sess) await putSession({ ...sess, lastUsed: Date.now() });
             saveDailyStats([time]);
@@ -448,8 +501,13 @@ const Scr = (() => {
         if (!x || !x.cll) return null;
         const miss = !x.miss;
         await putSolve({ ...x, miss });
-        setMiss(x.cll.name, miss);
-        if (cllGroups().includes('__miss')) await loadCll();
+        // pomyłka wraca po 2–3 ułożeniach (poza talią)
+        missQueue = missQueue.filter(q => q.id !== x.cll.id && q.name !== x.cll.name);
+        if (miss) {
+            const c = cllAll.find(z => (x.cll.id ? z.id === x.cll.id : z.name === x.cll.name));
+            if (c) missQueue.push({ id: c.id, name: c.name, at: solveCount + 2 + Math.floor(Math.random() * 2) });
+        }
+        await loadCll();
         renderControls();
         await renderStats();
         return miss;
@@ -546,13 +604,14 @@ const Scr = (() => {
     function init() {
         el('btn-scrambler').addEventListener('click', show);
         el('btn-scr-back').addEventListener('click', () => { cancel(); window.history.back(); });
-        const switchVariant = v => {
+        const switchVariant = async v => {
             localStorage.setItem('scrVariant', v);
             localStorage.setItem(`scrVariant:${Scrambler.VARIANTS[v].mode}`, v);
             renderControls();
             hidePenaltyBar();
+            await resolveSession(variant());
             restartScrambles();
-            resolveSession(variant()).then(renderStats);
+            renderStats();
         };
         el('scr-variant').addEventListener('click', e => {
             const b = e.target.closest('[data-variant]');
@@ -572,8 +631,8 @@ const Scr = (() => {
             const v = b.dataset.cllg;
             let g = cllGroups();
             if (!v) g = [];
-            else if (v === '__driller' || v === '__miss') g = g.includes(v) ? [] : [v];
-            else { g = g.filter(x => x !== '__driller' && x !== '__miss'); g = g.includes(v) ? g.filter(x => x !== v) : [...g, v]; }
+            else if (SPECIAL.includes(v)) g = g.includes(v) ? [] : [v];
+            else { g = g.filter(x => !SPECIAL.includes(x)); g = g.includes(v) ? g.filter(x => x !== v) : [...g, v]; }
             localStorage.setItem('scrCllGroups', JSON.stringify(g));
             await loadCll();
             renderControls();

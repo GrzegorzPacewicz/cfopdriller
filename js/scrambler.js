@@ -22,7 +22,7 @@ const Scrambler = (() => {
         l2s: { mode: 'f2l', short: '2 sloty', label: '2 ostatnie sloty + LL', solvedSlots: 2, stopAfter: 'całej kostce' },
         ls: { mode: 'f2l', short: '1 slot', label: 'Ostatni slot + LL', solvedSlots: 3, stopAfter: 'całej kostce' },
         p2: { mode: '2x2', short: 'Pełny', label: '2x2', stopAfter: 'całej kostce' },
-        c2: { mode: '2x2', short: 'CLL', label: '2x2 CLL', stopAfter: 'całej kostce', hint: 'cll' },
+        c2: { mode: '2x2', short: 'CLL', label: 'CLL', stopAfter: 'całej kostce', hint: 'cll' },
         l2: { mode: '2x2', short: 'Warstwa', label: '2x2 pierwsza warstwa', stopAfter: 'pierwszej warstwie', hint: 'layer' },
     };
     // Długości optymalnego rozwiązania do wyboru (pierwsza = „ta lub krótsza”)
@@ -30,21 +30,26 @@ const Scrambler = (() => {
 
     // ---------- 2x2 (Cube2) ----------
     let cllCases = [];   // [{name, group, alg}] — ustawiane przez ekran scramblera
-    function setCllCases(list) { cllCases = list || []; }
+    let cllPick = null;  // funkcja wybierająca przypadek (talia w ekranie scramblera); brak = losowanie ważone
+    function setCllCases(list, pick) { cllCases = list || []; cllPick = pick || null; }
 
     function generate2(variant, want) {
         let X, hint = null;
         if (variant === 'c2') {
             if (!cllCases.length) throw new Error('Brak przypadków CLL — zaimportuj arkusz cll albo wybierz grupy');
             // losowanie ważone (w: częściej wolne przypadki); brak wag = równo
-            const total = cllCases.reduce((t, x) => t + (x.w || 1), 0);
-            let r = Math.random() * total, c = cllCases[cllCases.length - 1];
-            for (const x of cllCases) { r -= x.w || 1; if (r < 0) { c = x; break; } }
+            let c = cllPick ? cllPick() : null;
+            if (!c) {
+                const total = cllCases.reduce((t, x) => t + (x.w || 1), 0);
+                let r = Math.random() * total;
+                c = cllCases[cllCases.length - 1];
+                for (const x of cllCases) { r -= x.w || 1; if (r < 0) { c = x; break; } }
+            }
             X = Cube2.fromStickers(Cube.caseState2(c.alg));
             const auf = rnd(4);
             if (auf) X = Cube2.apply(X, auf - 1);           // losowy AUF przed (U, U2, U')
             if (X.cp.every((v, i) => v === i) && X.co.every(v => v === 0)) X = Cube2.apply(X, 0);
-            hint = { kind: 'cll', name: c.name, group: c.group, moves: c.alg.trim().split(/\s+/) };
+            hint = { kind: 'cll', id: c.id, name: c.name, group: c.group, moves: c.alg.trim().split(/\s+/) };
         } else {
             for (let tries = 0; ; tries++) {
                 X = Cube2.randomState();

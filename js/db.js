@@ -73,6 +73,7 @@ function saveImportedCases(cases) {
                     newCase.results = existing.results || [];
                     newCase.difficult = !!existing.difficult;
                     newCase.lastTrainedAt = existing.lastTrainedAt;
+                    if (existing.stage) newCase.stage = existing.stage;
                     if (existing.notesEdited) {
                         // Uwagi poprawione w aplikacji wygrywają z arkuszem i z automatycznymi
                         newCase.notes = existing.notes;
@@ -149,6 +150,12 @@ async function renameCase(id, newName) {
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
     });
+    // CLL: ułożenia ze scramblera przechodzą na nową nazwę (statystyki przypadku)
+    if (c.set === 'cll') {
+        for (const x of await getSolves('c2')) {
+            if (x.cll && (x.cll.id === id || (!x.cll.id && x.cll.name === c.name))) await putSolve({ ...x, cll: { ...x.cll, id: newId, name: newName } });
+        }
+    }
     return renamed;
 }
 

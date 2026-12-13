@@ -92,6 +92,10 @@ function initHistoryNavigation() {
             exitFlashcard(false);
             return;
         }
+        if ($('preview-screen').classList.contains('active')) {
+            exitPreview(false);
+            return;
+        }
         if ($('recog-screen').classList.contains('active')) Recog.stop();
         const target = e.state?.screen || 'menu-screen';
         if (target === 'subset-screen' && currentSet) openSubset(currentSet, false);
@@ -106,6 +110,7 @@ function goToMenu() {
     if (currentGame && $('game-screen').classList.contains('active')) return;
     currentGame = null;
     flash = null;
+    preview = null;
     showScreen('menu-screen');
     refreshMenu();
 }
@@ -136,7 +141,7 @@ async function openF2L() {
 
 // ---------- Wybór przypadków ----------
 async function loadSetCases() {
-    const cases = await getCasesBySet(currentSet);
+    const cases = await loadCasesFor(currentSet);
     setCases = analyzeSet(cases).details;
 }
 
@@ -145,6 +150,11 @@ async function openSubset(set, addToHistory = true) {
     await loadSetCases();
     $('subset-title').textContent = Cube.kindOf(set) === 'f2l' ? `F2L ${setLabel(set)}` : setLabel(set);
     $('auf-setting').classList.toggle('hidden', set !== 'pll' && set !== 'cll');
+    // CLL: bez treningu na czas (ćwiczy się w scramblerze) — Podgląd, Rozpoznawanie, Statystyki, etapy nauki
+    const cll = set === 'cll';
+    ['btn-start-game', 'btn-start-flashcard', 'game-settings'].forEach(id => $(id).classList.toggle('hidden', cll));
+    ['btn-start-preview', 'btn-subset-stats', 'stage-box', 'cll-train-note'].forEach(id => $(id).classList.toggle('hidden', !cll));
+    document.querySelector('#subset-screen [data-cat="difficult"]').classList.toggle('hidden', cll);
     const saved = JSON.parse(localStorage.getItem(`selection:${set}`) || 'null');
     selected = new Set((saved || setCases.map(c => c.id)).filter(id => setCases.some(c => c.id === id)));
     if (!selected.size) selected = new Set(setCases.map(c => c.id));
@@ -162,6 +172,13 @@ function renderSubsetControls() {
         btn.disabled = n === 0;
     });
     $('btn-verify').classList.toggle('hidden', !setCases.some(c => c.verify));
+    document.querySelectorAll('#stage-box [data-stage]').forEach(b => {
+        const ids = setCases.filter(c => stageOf(c) === b.dataset.stage).map(c => c.id);
+        const on = ids.filter(id => selected.has(id)).length;
+        b.querySelector('.chip-count').textContent = ids.length;
+        b.classList.toggle('on', ids.length > 0 && on === ids.length && selected.size === ids.length);
+        b.disabled = ids.length === 0;
+    });
 
     // Grupy
     const groups = [...new Set(setCases.map(c => c.group).filter(Boolean))];
@@ -176,7 +193,7 @@ function renderSubsetControls() {
     // Ręczny wybór
     $('manual-grid').innerHTML = setCases.map(c => `
         <button class="manual-item ${selected.has(c.id) ? 'on' : ''}" data-id="${escapeAttr(c.id)}" title="${escapeAttr(c.name)}">
-            ${caseThumb(c, 56)}<span class="manual-name">${escapeHtml(c.name)}</span>
+            ${currentSet === 'cll' ? `<span class="stage-dot st-${stageOf(c)} manual-stage"></span>` : ''}${caseThumb(c, 56)}<span class="manual-name">${escapeHtml(c.name)}</span>
         </button>`).join('');
 
     $('selected-info').textContent = `Wybrane: ${selected.size} / ${setCases.length}`;
@@ -218,6 +235,12 @@ function initSubsetHandlers() {
         selected.has(id) ? selected.delete(id) : selected.add(id);
         renderSubsetControls();
     });
+    $('stage-box').addEventListener('click', e => {
+        const b = e.target.closest('[data-stage]');
+        if (!b || b.disabled) return;
+        selected = new Set(setCases.filter(c => stageOf(c) === b.dataset.stage).map(c => c.id));
+        renderSubsetControls();
+    });
     $('btn-reset-selection').addEventListener('click', () => {
         selected = new Set();
         renderSubsetControls();
@@ -240,6 +263,8 @@ function initSubsetHandlers() {
     $('btn-start-game').addEventListener('click', startGame);
     $('btn-start-flashcard').addEventListener('click', startFlashcard);
     $('btn-start-recog').addEventListener('click', () => Recog.start(selectedCases()));
+    $('btn-start-preview').addEventListener('click', startPreview);
+    $('btn-subset-stats').addEventListener('click', () => { currentStatsTab = currentSet; statsFilter = null; showStats(); });
 }
 
 // Setup w treningu: zapamiętywany per zestaw, domyślnie włączony dla F2L i CLL
@@ -615,6 +640,79 @@ function initFlashcardHandlers() {
     });
 }
 
+// ---------- Podgląd (CLL): nauka nowego alga, wszystko od razu ----------
+let preview = null;         // {cases, index}
+
+function startPreview() {
+    const cases = selectedCases();
+    if (!cases.length) { alert('Wybierz przynajmniej jeden przypadek'); return; }
+    preview = { cases: [...cases], index: 0 };   // kolejność jak w zestawie (po grupach)
+    showScreen('preview-screen');
+    showPreview();
+}
+
+function showPreview(newSetup = true) {
+    const c = preview.cases[preview.index];
+    $('preview-progress').textContent = `${preview.index + 1} / ${preview.cases.length}`;
+    if (newSetup) $('preview-setup').textContent = caseSetup(c);   // CLL: przy każdym pokazaniu inny setup
+    $('preview-case').innerHTML = caseSVG(c, 0, 200);
+    $('preview-name').innerHTML = `${c.group ? `<span>${escapeHtml(c.group)} ·</span> ` : ''}${escapeHtml(c.name)}`;
+    $('preview-alg').textContent = c.alg;
+    $('preview-alts').innerHTML = (c.alts || []).map(a => `<div>${escapeHtml(a)}</div>`).join('');
+    $('preview-notes').textContent = c.notes ? `Uwagi: ${c.notes}` : '';
+    const st = stageOf(c);
+    document.querySelectorAll('#preview-stage [data-stage]').forEach(b => {
+        b.classList.toggle('active', b.dataset.stage === st);
+        b.setAttribute('aria-checked', String(b.dataset.stage === st));
+    });
+    $('btn-preview-prev').disabled = preview.index === 0;
+    $('btn-preview-next').textContent = preview.index === preview.cases.length - 1 ? 'Koniec' : 'Następny ›';
+}
+
+function previewStep(d) {
+    if (!preview) return;
+    const i = preview.index + d;
+    if (i < 0) return;
+    if (i >= preview.cases.length) { exitPreview(true); return; }
+    preview.index = i;
+    showPreview();
+}
+
+async function exitPreview(viaButton = true) {
+    if (viaButton) { history.back(); return; }   // popstate wywoła exitPreview(false)
+    preview = null;
+    await openSubset(currentSet, false);
+}
+
+function initPreviewHandlers() {
+    $('btn-preview-back').addEventListener('click', () => exitPreview(true));
+    $('btn-preview-prev').addEventListener('click', () => previewStep(-1));
+    $('btn-preview-next').addEventListener('click', () => previewStep(1));
+    $('btn-preview-edit').addEventListener('click', () => { if (preview) openEditModal(preview.cases[preview.index].id, 'preview'); });
+    $('preview-stage').addEventListener('click', async e => {
+        const b = e.target.closest('[data-stage]');
+        if (!b || !preview) return;
+        const c = preview.cases[preview.index];
+        c.stage = b.dataset.stage;
+        await updateCase(c.id, { stage: c.stage });
+        showPreview(false);
+    });
+    // przesunięcie palcem: w lewo = następny, w prawo = poprzedni
+    let sx = null, sy = null;
+    $('preview-screen').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    $('preview-screen').addEventListener('touchend', e => {
+        if (sx === null) return;
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        sx = null;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) previewStep(dx < 0 ? 1 : -1);
+    });
+    document.addEventListener('keydown', e => {
+        if (!$('preview-screen').classList.contains('active') || $('edit-modal').classList.contains('active')) return;
+        if (e.key === 'ArrowRight' || e.code === 'Space') { e.preventDefault(); previewStep(1); }
+        else if (e.key === 'ArrowLeft') previewStep(-1);
+    });
+}
+
 // ---------- Edycja ----------
 let editCase = null;
 
@@ -631,6 +729,8 @@ async function openEditModal(id, origin) {
     $('edit-modal-setup').textContent = caseSetup(editCase);
     $('edit-modal-notes').value = editCase.notes || '';
     $('edit-modal-difficult').checked = !!editCase.difficult;
+    $('edit-modal-difficult-row').classList.toggle('hidden', editCase.set === 'cll');
+    renderEditSolves(editCase);
     $('edit-modal-verify').checked = !!editCase.verify;
     $('edit-modal-warning').classList.add('hidden');
     $('edit-modal-force').classList.add('hidden');
@@ -700,10 +800,15 @@ async function saveEdit(force = false) {
             const renamed = await renameCase(editingId, newName);
             renameInSelection(editCase.set, editingId, renamed.id);
             if (flash) flash.cases.forEach(c => { if (c.id === editingId) { c.id = renamed.id; c.name = newName; } });
+            if (preview) preview.cases.forEach(c => { if (c.id === editingId) { c.id = renamed.id; c.name = newName; } });
             editingId = renamed.id;
         } catch (e) { warn(e.message); return; }
     }
     const updated = await updateCase(editingId, changes);
+    if (preview && editOrigin === 'preview') {
+        const i = preview.cases.findIndex(c => c.id === editingId || c.id === editCase.id);
+        if (i >= 0) { preview.cases[i] = { ...preview.cases[i], ...updated }; if (i === preview.index) showPreview(); }
+    }
     if (flash && editOrigin === 'flashcard') {
         const i = flash.cases.findIndex(c => c.id === editingId);
         if (i >= 0) {
@@ -739,6 +844,12 @@ async function deleteEditedCase() {
         if (!flash.cases.length) { exitFlashcard(true); return; }
         if (flash.index >= flash.cases.length) flash.index = flash.cases.length - 1;
         showFlashcard();
+    } else if (preview && origin === 'preview') {
+        const i = preview.cases.findIndex(x => x.id === c.id);
+        if (i >= 0) preview.cases.splice(i, 1);
+        if (!preview.cases.length) { exitPreview(true); return; }
+        if (preview.index >= preview.cases.length) preview.index = preview.cases.length - 1;
+        showPreview();
     } else if (origin === 'stats') {
         renderStatsTab(currentStatsTab);
     }
@@ -757,6 +868,22 @@ function initEditModal() {
 }
 
 // ---------- Statystyki ----------
+// CLL: ostatnie ułożenia przypadku w scramblerze (w oknie edycji)
+async function renderEditSolves(c) {
+    const box = $('edit-modal-solves');
+    box.classList.add('hidden');
+    if (c.set !== 'cll') return;
+    const list = (await getSolves('c2')).filter(x => x.cll && (x.cll.id ? x.cll.id === c.id : x.cll.name === c.name));
+    if (editCase !== c && editCase?.id !== c.id) return;
+    const t = x => (x.penalty === 'dnf' ? 'DNF' : (x.time + (x.penalty === 2 ? 2 : 0)).toFixed(2) + (x.penalty === 2 ? '+' : ''));
+    const d = x => new Date(x.date).toLocaleDateString('pl-PL', { day: 'numeric', month: 'numeric' });
+    box.innerHTML = `<div class="field-label">Ułożenia w scramblerze (${list.length})</div>` + (list.length
+        ? `<div class="edit-solves-list">${list.slice(-20).reverse().map(x =>
+            `<span class="${x.miss ? 'miss' : ''}">${x.miss ? '✗ ' : ''}${t(x)} <small>${d(x)}</small></span>`).join('')}</div>`
+        : '<div class="text-muted">Brak — ćwicz w Scramblerze → CLL.</div>');
+    box.classList.remove('hidden');
+}
+
 let currentStatsTab = 'global';
 const statsSort = {};
 
@@ -782,7 +909,7 @@ async function renderStatsTab(tab) {
         $('stats-panel').innerHTML = await Scr.renderStatsPanel();
         return;
     }
-    const analysis = analyzeSet(await getCasesBySet(tab));
+    const analysis = analyzeSet(await loadCasesFor(tab));
     $('stats-panel').innerHTML = renderSetStats(tab, analysis);
     applyStatsFilter();
     const s = statsSort[tab];
@@ -795,7 +922,7 @@ function applyStatsFilter() {
         b.classList.toggle('active', b.dataset.filterCat === statsFilter));
     if (!statsFilter) { rows.forEach(r => r.classList.remove('hidden')); return; }
     const ids = new Set();
-    getCasesBySet(currentStatsTab).then(cases => {
+    loadCasesFor(currentStatsTab).then(cases => {
         analyzeSet(cases).details.filter(d => matchesCategory(d, statsFilter)).forEach(d => ids.add(d.id));
         rows.forEach(r => r.classList.toggle('hidden', !ids.has(r.dataset.id)));
     });
@@ -924,6 +1051,7 @@ async function init() {
     initGameHandlers();
     initResultsHandlers();
     initFlashcardHandlers();
+    initPreviewHandlers();
     Recog.init();
     initEditModal();
     initStatsHandlers();

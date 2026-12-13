@@ -14,7 +14,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - `js/cube.js` — model kostki (naklejki), parser notacji, `caseState`, walidacja (`solves`), `mirrorY2`, rysowanie SVG
 - `js/db.js` — IndexedDB
 - `js/import.js` — import/eksport Excel, przełożenie tylnych slotów
-- `js/stats.js` — ao5/ao12, kategorie, render statystyk
+- `js/stats.js` — ao5/ao12, kategorie, render statystyk; `withScrResults` / `loadCasesFor` — CLL: `results` z ułożeń scramblera `c2` (wszystkie sesje, bez pomyłek i DNF, +2 doliczane; stare wyniki z drillera pomijane), `scr {all, session, misses, missRate, missStreak, clean5}`; `stageOf`, `readyToMaster`
 - `js/game.js` — sesja treningowa (Game)
 - `js/app.js` — UI, nawigacja (history/Android back), nauka, edycja
 - `js/lib/min2phase.js` — solver (cs0x7f, MIT), używany przez scrambler
@@ -33,7 +33,9 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - Tryby (`VARIANTS[v].mode`): `cross` — pełny losowy stan, warianty `c0` (krzyż), `c1` (+1 para), `xc` (XCross), `cf` (cały F2L); `f2l` — `cross` (krzyż ułożony, klucz zachowany dla starych danych), `l2s`, `ls`
 - Solver krzyża w scrambler.js: ruchy na poziomie elementów (Kociemba), tablica odległości krzyża 24^4, optymalny krzyż = zejście po tablicy; XCross = IDA* (max(krzyż, para slotu)), najkrótszy z 4 slotów. `generate(variant, want)` — `want` = długość (pierwsza z `LENGTHS` = „ta lub krótsza”), losowanie z odrzucaniem; wynik ma `hint {kind, slot, moves}`
 - Krótki scramble (`generate(v, want, true)` → `generateShort`): losowe ruchy od ułożonego krzyża (`c0`, `c1`) albo F2L (`xc`, `cf`), śledzone tylko znane elementy, odrzucanie aż długość optimum pasuje; siatka z `partialFacelets` (nieznane = `X`, szare)
-- 2x2 w scramblerze: tryb `2x2`, warianty `p2` (pełny, ≥4 ruchy), `c2` (CLL z `Scrambler.setCllCases`; źródło: grupy `localStorage scrCllGroups` lub `__driller` = `selection:cll`; hint po zatrzymaniu; ułożenie zapisuje `cll {name, group, alg}` i `miss`; pomyłki: `localStorage scrCllMiss` (nazwy), źródło `__miss`, przypadek usuwany z listy po ułożeniu bez pomyłki; wagi losowania `w` w `setCllCases` — `localStorage scrCllWeighted`, średnia z 5 ostatnich ułożeń przypadku (wszystkie sesje, bez DNF) vs średnia średnich: >10% ×2, >20% ×3, >30% ×4, <2 ułożeń ×2; przeliczane po każdym ułożeniu CLL), `l2` (pierwsza warstwa, `LENGTHS.layer`)
+- 2x2 w scramblerze: tryb `2x2`, warianty `p2` (pełny, ≥4 ruchy), `c2` (CLL; `Scrambler.setCllCases(list, pick)` — `pick` = talia z ekranu scramblera; źródło `localStorage scrCllGroups`: grupy lub `__learn` / `__mastered` (etap) / `__miss`; hint po zatrzymaniu; ułożenie zapisuje `cll {id, name, group, alg}` i `miss`), `l2` (pierwsza warstwa, `LENGTHS.layer`)
+- Talia CLL (`pickCll` w scrambler-ui.js): `localStorage scrCllDeck` {key = sesja|źródło|wagi, cards: [id]}, losowanie bez powtórzeń, nowa po wyczerpaniu; kopie przypadku: wolny wg σ średnich z 5 ostatnich ułożeń (z > 0,5 ×2, > 1 ×3, > 1,5 ×4; <2 ułożeń ×2), niestabilny (`analyzeSet`) +1 — oba tylko przy `scrCllWeighted`; na liście pomyłek +2. Pomyłka: `missQueue` w pamięci, wraca po 2–3 ułożeniach (`solveCount`)
+- Pomyłki CLL liczone z historii ułożeń (`withScrResults`, `scr.missStreak`): pomyłka → na liście, znika po `MISS_CLEAR` (5) poprawnych z rzędu (DNF nie liczy się)
 - localStorage: `scrShort` (on/off), `scrVariant`, `scrVariant:{mode}`, `scrLen:{cross|xcross}`, `scrSolWhen` (before/after); ułożenie zapisuje `opt` (długość optimum)
 
 ## Model kostki (cube.js)
@@ -52,6 +54,12 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - `importName` — nazwa z arkusza; po zmianie nazwy w aplikacji (`renameCase`, nowe `id`) import dopasowuje po niej
 - Import synchronizuje: w zestawach obecnych w pliku przypadki spoza pliku są usuwane po potwierdzeniu (`confirmDelete`)
 - `derived` — przypadek wygenerowany automatycznie (FL z lustra, BR/BL); `edited` — alg poprawiony ręcznie; `notesEdited` — uwagi poprawione ręcznie (re-import nie nadpisuje uwag ani flagi `verify`)
+
+## CLL w drillerze
+- Bez treningu na czas i Nauki (ćwiczenie w scramblerze); ekran CLL: Podgląd (`#preview-screen`, `startPreview` — setup/obrazek/alg/alternatywy/uwagi od razu, nowy setup przy każdym pokazaniu), Rozpoznawanie, Statystyki
+- Etap nauki: pole przypadku `stage` = new | learning | mastered (brak = new), zachowywane przy imporcie; chipsy etapu na ekranie wyboru, kropki w ręcznym wyborze
+- `renameCase` dla CLL przepisuje `cll.id/name` w ułożeniach scramblera
+- Nazwa zestawu: „CLL”
 
 ## Zestawy
 `cll` (2x2: `Cube.kindOf` = 'cll', `caseState2` — normalizacja po warstwie D z narożników, `cornersSolved` — tylko narożniki, dowolny obrót; obrazek `top2SVG`; setup = losowo jedno z `Cube2.solveVaried` (optymalne i o 1–2 ruchy dłuższe, odwrócone) — inny przy każdym pokazaniu; trening: setup domyślnie wł., obrazek ukryty do zatrzymania (`localStorage hideImage:cll`, `hideImage()` w app.js)), `pll`, `oll`, `f2l_FR`, `f2l_FL`, `f2l_BR`, `f2l_BL`, rozszerzenia `f2l_XX_nazwa`

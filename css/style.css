@@ -2738,3 +2738,51 @@ h3 {
 .scr-row-pen.four .btn { min-width: 0; padding-left: 0.25rem; padding-right: 0.25rem; }
 #scrambler-screen .scr-times td.scr-case { max-width: none; }
 .scr-penalty button { min-width: 56px; font-size: 0.95rem; }
+
+/* ---------- CLL: etapy nauki, Podgląd, statystyki ze scramblera (v3.8) ---------- */
+.stage-dot { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.35rem; vertical-align: middle; flex: none; }
+.st-new { background: #6B7280; }
+.st-learning { background: #F59E0B; }
+.st-mastered { background: #4ADE80; }
+.stage-box { margin: 0.5rem 0 0.25rem; }
+.stage-label { font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+.stage-chip { min-height: 44px; display: inline-flex; align-items: center; }
+.manual-item { position: relative; }
+.manual-stage { position: absolute; top: 5px; right: 2px; }
+.cll-train-note { text-align: center; color: var(--text-secondary); font-size: 0.85rem; margin: 0.25rem 0 0.5rem; }
+.chip.chip-learn { border: 1px solid #F59E0B; color: #F59E0B; }
+.chip.chip-learn.on { background: #F59E0B; color: #1a1200; }
+
+#preview-screen.active { display: flex; flex-direction: column; gap: 0.6rem; min-height: 100dvh; }
+.pv-label { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+.pv-setup { background: var(--bg-secondary); border-radius: 12px; padding: 0.6rem; text-align: center; }
+.pv-setup-moves { font-family: Consolas, 'Courier New', monospace; font-size: 1.4rem; margin-top: 0.2rem; word-spacing: 0.15em; }
+.pv-case { display: flex; justify-content: center; }
+.pv-case svg { width: 190px; height: 190px; }
+.pv-name { text-align: center; font-size: 1.25rem; font-weight: 700; color: var(--text-heading); }
+.pv-name span { color: var(--text-secondary); font-weight: 400; }
+.pv-alg { text-align: center; font-family: Consolas, 'Courier New', monospace; font-size: 1.6rem; line-height: 1.3; word-spacing: 0.15em; }
+.pv-alts { text-align: center; font-family: Consolas, 'Courier New', monospace; font-size: 1rem; color: var(--text-secondary); }
+.pv-notes { text-align: center; font-style: italic; color: var(--text-secondary); }
+.pv-notes:empty, .pv-alts:empty { display: none; }
+.pv-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 0.5rem; padding-bottom: calc(0.5rem + var(--safe-bottom)); }
+.pv-stage { display: flex; background: var(--bg-card); border-radius: 10px; padding: 3px; }
+.pv-stage button { flex: 1; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: 0.95rem; cursor: pointer; }
+.pv-stage button.active[data-stage="new"] { background: #6B7280; color: #fff; font-weight: 700; }
+.pv-stage button.active[data-stage="learning"] { background: #F59E0B; color: #1a1200; font-weight: 700; }
+.pv-stage button.active[data-stage="mastered"] { background: #4ADE80; color: #052e14; font-weight: 700; }
+.pv-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.pv-nav .btn { margin: 0; width: 100%; }
+
+.stats-note { font-size: 0.8rem; color: var(--text-secondary); margin: 0.4rem 0; line-height: 1.4; }
+.ready-up { color: #4ADE80; font-weight: 700; }
+.miss-rate { color: #F59E0B; }
+.cll-table td, .cll-table th { padding-left: 0.25rem; padding-right: 0.25rem; }
+.edit-solves-list { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; font-variant-numeric: tabular-nums; margin-bottom: 0.5rem; }
+.edit-solves-list small { color: var(--text-secondary); }
+.edit-solves-list .miss { color: #F59E0B; }
+.stage-chip .chip-count { margin-left: 0.3rem; }
+.pv-nav .btn { font-size: 1.05rem; white-space: nowrap; padding: 0.8rem 0.5rem; min-height: 52px; }
+#preview-screen .flashcard-top { margin-bottom: 0; }
+.cll-table td.case-thumb { padding-left: 0.15rem; padding-right: 0.1rem; }
+.cll-table .case-name { word-break: break-word; }

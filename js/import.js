@@ -14,7 +14,7 @@ function normalizeSetName(sheetName) {
 function setLabel(set) {
     if (set === 'pll') return 'PLL';
     if (set === 'oll') return 'OLL';
-    if (set === 'cll') return 'CLL 2x2';
+    if (set === 'cll') return 'CLL';
     const m = /^f2l_(FR|FL|BR|BL)(?:_(.+))?$/.exec(set);
     if (!m) return set;
     return m[2] ? `${m[1]} ${m[2].replace(/_/g, ' ')}` : m[1];

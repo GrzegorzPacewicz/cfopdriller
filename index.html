@@ -13,7 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=2" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2" />
     <title>CFOP Driller</title>
-    <link rel="stylesheet" href="css/style.css?v=25" />
+    <link rel="stylesheet" href="css/style.css?v=26" />
   </head>
   <body>
     <div id="app">
@@ -33,7 +33,7 @@
           <button id="btn-f2l" class="btn btn-primary">F2L</button>
           <button id="btn-oll" class="btn btn-primary">OLL</button>
           <button id="btn-pll" class="btn btn-primary">PLL</button>
-          <button id="btn-cll" class="btn btn-primary">CLL 2x2</button>
+          <button id="btn-cll" class="btn btn-primary">CLL</button>
           <button id="btn-scrambler" class="btn btn-primary">Scrambler</button>
         </div>
         <p id="menu-empty" class="menu-empty hidden">Zacznij od importu algorytmów z pliku Excel.</p>
@@ -44,7 +44,7 @@
         </div>
         <button id="btn-help" class="btn btn-help">?</button>
         <div class="version">
-          <div>v3.7 | 2026-12-12</div>
+          <div>v3.8 | 2026-12-13</div>
           <div class="copyright">
             © 2026
             <a href="https://grzegorzpacewicz.pl" target="_blank" rel="noopener">Grzegorz Pacewicz</a>
@@ -160,6 +160,14 @@
         <button class="btn-logo">CFOP Driller</button>
         <h2 id="subset-title"></h2>
         <button data-cat="all" class="btn btn-primary btn-all">Wszystkie</button>
+        <div id="stage-box" class="stage-box hidden">
+          <div class="stage-label">Etap</div>
+          <div class="group-chips">
+            <button class="chip stage-chip" data-stage="new"><span class="stage-dot st-new"></span>Nowe <span class="chip-count"></span></button>
+            <button class="chip stage-chip" data-stage="learning"><span class="stage-dot st-learning"></span>Uczę się <span class="chip-count"></span></button>
+            <button class="chip stage-chip" data-stage="mastered"><span class="stage-dot st-mastered"></span>Opanowane <span class="chip-count"></span></button>
+          </div>
+        </div>
         <div class="subset-buttons subset-primary">
           <button data-cat="difficult" class="btn btn-secondary">💩 Trudne</button>
           <button data-cat="rare" class="btn btn-secondary">Rzadkie</button>
@@ -232,8 +240,13 @@
         <div class="start-buttons">
           <button id="btn-start-game" class="btn btn-primary btn-large">Start</button>
           <button id="btn-start-flashcard" class="btn btn-secondary btn-large">Nauka</button>
+          <button id="btn-start-preview" class="btn btn-primary btn-large hidden">Podgląd</button>
         </div>
-        <button id="btn-start-recog" class="btn btn-secondary btn-recog">Rozpoznawanie</button>
+        <div class="start-buttons">
+          <button id="btn-start-recog" class="btn btn-secondary btn-recog">Rozpoznawanie</button>
+          <button id="btn-subset-stats" class="btn btn-secondary btn-recog hidden">Statystyki</button>
+        </div>
+        <div id="cll-train-note" class="cll-train-note hidden">Trening na czas: Scrambler → CLL</div>
         <button class="btn btn-secondary btn-back">← Wstecz</button>
       </div>
 
@@ -256,6 +269,34 @@
         <div id="flashcard-buttons" class="flashcard-buttons hidden">
           <button id="btn-flashcard-fail" class="btn btn-danger btn-large">Trudne</button>
           <button id="btn-flashcard-ok" class="btn btn-success btn-large">Łatwe</button>
+        </div>
+      </div>
+
+      <!-- Podgląd (CLL): nauka nowego alga — wszystko widać od razu -->
+      <div id="preview-screen" class="screen">
+        <button class="btn-logo btn-logo-small">CFOP Driller</button>
+        <div class="flashcard-top">
+          <button id="btn-preview-back" class="btn btn-small btn-secondary">← Wróć</button>
+          <span id="preview-progress"></span>
+          <button id="btn-preview-edit" class="btn-flashcard-edit" title="Edytuj algorytm">✎</button>
+        </div>
+        <div class="pv-setup"><div class="pv-label">Setup</div><div id="preview-setup" class="pv-setup-moves"></div></div>
+        <div id="preview-case" class="pv-case"></div>
+        <div id="preview-name" class="pv-name"></div>
+        <div id="preview-alg" class="pv-alg"></div>
+        <div id="preview-alts" class="pv-alts"></div>
+        <div id="preview-notes" class="pv-notes"></div>
+        <div class="pv-bottom">
+          <div class="pv-label">Etap</div>
+          <div id="preview-stage" class="pv-stage" role="radiogroup" aria-label="Etap nauki">
+            <button type="button" data-stage="new" role="radio">Nowy</button>
+            <button type="button" data-stage="learning" role="radio">Uczę się</button>
+            <button type="button" data-stage="mastered" role="radio">Opanowany</button>
+          </div>
+          <div class="pv-nav">
+            <button id="btn-preview-prev" class="btn btn-secondary btn-large">‹ Poprzedni</button>
+            <button id="btn-preview-next" class="btn btn-secondary btn-large">Następny ›</button>
+          </div>
         </div>
       </div>
 
@@ -381,8 +422,9 @@
         <div id="edit-modal-setup" class="edit-setup"></div>
         <label class="field-label" for="edit-modal-notes">Uwagi</label>
         <textarea id="edit-modal-notes" rows="2" autocomplete="off"></textarea>
-        <label class="checkbox-row"><input type="checkbox" id="edit-modal-difficult" /> Trudne</label>
+        <label class="checkbox-row" id="edit-modal-difficult-row"><input type="checkbox" id="edit-modal-difficult" /> Trudne</label>
         <label class="checkbox-row" id="edit-modal-verify-row"><input type="checkbox" id="edit-modal-verify" /> Do weryfikacji</label>
+        <div id="edit-modal-solves" class="edit-solves hidden"></div>
         <div id="edit-modal-warning" class="edit-warning hidden"></div>
         <div class="modal-actions">
           <button id="edit-modal-save" class="btn btn-primary">Zapisz</button>
@@ -467,8 +509,10 @@
             <p><strong>Nauka</strong> — obrazek, po dotknięciu alg, alternatywy i setup.</p>
           </section>
           <section>
-            <h4>CLL 2x2</h4>
-            <p>Zestaw <strong>CLL 2x2</strong> (przycisk w menu) — 42 przypadki w grupach H, Pi, U, T, L, Sune, Antisune i PLL. Import: arkusz <code>cll</code> (kolumny jak w OLL/PLL). Obrazek: górna ściana 2x2 z kolorami boków (żółty na górze, pomarańczowy z przodu). Sprawdzane są tylko narożniki: alg musi zostawić pierwszą warstwę, a kostka może być na końcu obrócona. Setup (same R, U, F) jest losowany spośród wielu krótkich rozwiązań — za każdym razem inny, żeby nie rozpoznawać przypadku po setupie. W treningu CLL setup jest domyślnie włączony, a obrazek ukryty do zatrzymania czasu (rozpoznajesz na kostce; Ustawienia → „Obrazek do zatrzymania czasu”).</p>
+            <h4>CLL</h4>
+            <p>Zestaw <strong>CLL</strong> (2x2, przycisk w menu) — 42 przypadki w grupach H, Pi, U, T, L, Sune, Antisune i PLL. Import: arkusz <code>cll</code> (kolumny jak w OLL/PLL). Obrazek: górna ściana 2x2 z kolorami boków (żółty na górze, pomarańczowy z przodu). Sprawdzane są tylko narożniki: alg musi zostawić pierwszą warstwę, a kostka może być na końcu obrócona.</p>
+            <p>CLL nie ma treningu na czas w drillerze — ćwiczysz w <strong>Scramblerze → CLL</strong>, a ekran CLL służy do nauki: <strong>Podgląd</strong> pokazuje od razu setup (za każdym razem inny), obrazek, alg, alternatywy i uwagi; przechodzisz ‹ › (albo przesunięciem palca), ✎ — edycja. <strong>Etap</strong>: Nowy / Uczę się / Opanowany — ustawiasz w Podglądzie, wybierasz po etapie na ekranie CLL, a scrambler ma źródła „Uczę się” i „Opanowane”.</p>
+            <p><strong>Statystyki</strong> CLL (przycisk na ekranie CLL albo zakładka CLL) liczą się z ułożeń w scramblerze, ze wszystkich sesji: ułożenia (wszystkie i w bieżącej sesji), ao5, najlepszy, odsetek pomyłek, kategorie. Do czasów nie wchodzą pomyłki ani DNF, +2 jest doliczane. ⬆ przy przypadku w etapie „Uczę się” — 5 ostatnich ułożeń bez pomyłki i przypadek nie jest wolny: możesz go oznaczyć jako opanowany. Dotknięcie wiersza: edycja i lista ostatnich ułożeń.</p>
             <h4>Rozpoznawanie</h4>
             <p>Przycisk <strong>Rozpoznawanie</strong> pod Start/Nauka (dla każdego zestawu): widzisz obrazek i jak najszybciej wybierasz grupę, a potem przypadek. Liczy się czas od pokazania obrazka do wyboru. Pomyłka pokazuje poprawny przypadek i alg. Na koniec: trafione, średni czas, pomyłki i najwolniej rozpoznane, z opcją „Powtórz pomyłki”. <strong>Runda</strong> — każdy wybrany przypadek raz; <strong>Ciągły</strong> — bez końca, losowo (pomyłki wracają po kilku przypadkach), <strong>Zakończ</strong> pokazuje podsumowanie. Przełącznik <strong>Kolory: stałe / losowe</strong> (color neutral) — każdy obrazek dostaje losowe ułożenie kolorów, jak przy dowolnym kolorze na górze.</p>
             <h4>Scrambler</h4>
@@ -477,7 +521,7 @@
               <strong>Długość</strong> — długość optymalnego krzyża (w XCross: optymalnego XCrossa); pierwsza liczba oznacza „ta lub krótsza”.
               <strong>Scramble: krótki</strong> (domyślnie) — miesza tylko to, co trzeba: w Krzyżu i +1 para zaczynasz od ułożonego krzyża (6–14 ruchów), w XCross i Całym F2L od ułożonego F2L (13–16 ruchów; po XCrossie dokończ F2L). <strong>Pełny</strong> — zwykły scramble z ułożonej kostki.
               Pod scramblem jest optymalne rozwiązanie (w XCross z nazwą slotu); „Rozwiązanie: przed / po” — widoczne od razu albo dopiero po ułożeniu.</p>
-            <p><strong>2x2</strong> (trzymanie jak w 3x3: żółty na górze, zielony z przodu): <strong>Pełny</strong> — losowy stan, scramble optymalny; <strong>CLL</strong> — pierwsza warstwa ułożona, ostatnia to przypadek CLL z wybranych grup (albo „Z drillera” — wybór z ekranu CLL), nazwa przypadku na liście czasów (kolumna CLL), obrazek i alg po dotknięciu wiersza; przycisk <strong>✗ Pomyłka</strong> (obok +2 / DNF) dodaje przypadek do listy do powtórki, a źródło <strong>✗ Pomyłki</strong> w panelu losuje tylko je (przypadek znika z listy po ułożeniu bez pomyłki); dotknięcie wiersza pokazuje obrazek, nazwę i alg; <strong>Częściej wolne przypadki</strong> (domyślnie wł.) — przypadek, którego średnia z 5 ostatnich ułożeń jest o ponad 10% wolniejsza od średniej wszystkich, wypada 2× częściej (20%: 3×, 30%: 4×); przypadki bez czasów 2×; <strong>Warstwa</strong> — trening pierwszej warstwy z optymalnym rozwiązaniem i wyborem długości.</p>
+            <p><strong>2x2</strong> (trzymanie jak w 3x3: żółty na górze, zielony z przodu): <strong>Pełny</strong> — losowy stan, scramble optymalny; <strong>CLL</strong> — pierwsza warstwa ułożona, ostatnia to przypadek CLL. Źródło w panelu: wszystkie, grupy, <strong>Uczę się</strong>, <strong>Opanowane</strong> albo <strong>✗ Pomyłki</strong>. Przypadki losowane są z <strong>talii</strong>: każdy raz w rundzie, potem nowa talia (nowa sesja = nowa talia). <strong>Częściej wolne przypadki</strong> (domyślnie wł.) — dodatkowe kopie w talii dla przypadków, których średnia z 5 ostatnich ułożeń jest wyraźnie powyżej średniej wszystkich (o 0,5 odchylenia standardowego: 2×, 1 odchylenie: 3×, 1,5: 4×), bez czasów 2×, niestabilne +1. Przycisk <strong>✗ Pomyłka</strong> (obok +2 / DNF): przypadek wraca po 2–3 ułożeniach, do czasu wyjścia z listy ma +2 kopie w talii, a z listy znika po 5 poprawnych ułożeniach z rzędu. Nazwa przypadku na liście czasów, obrazek i alg po dotknięciu wiersza. <strong>Warstwa</strong> — trening pierwszej warstwy z optymalnym rozwiązaniem i wyborem długości.</p>
             <p><strong>F2L</strong> — <strong>Cross ułożony</strong>: krzyż ułożony, reszta losowa;
               <strong>2 sloty</strong> / <strong>1 slot</strong> — dodatkowo 2 lub 3 losowo wybrane pary ułożone, do ułożenia ostatnie sloty i ostatnia warstwa.</p>
             <p>Trzymaj kostkę żółtym do góry i zielonym do przodu (biały krzyż na dole). „← Poprzedni” wraca do wcześniejszego scramble’a (np. żeby powtórzyć ułożenie), „Następny →” idzie dalej.</p>
@@ -499,15 +543,15 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="js/cube2.js?v=2"></script>
   <script src="js/cube.js?v=6"></script>
-    <script src="js/db.js?v=5"></script>
-    <script src="js/stats.js?v=1"></script>
-    <script src="js/import.js?v=5"></script>
+    <script src="js/db.js?v=6"></script>
+    <script src="js/stats.js?v=2"></script>
+    <script src="js/import.js?v=6"></script>
     <script src="js/game.js?v=1"></script>
     <script src="js/lib/min2phase.js?v=1"></script>
-    <script src="js/scrambler.js?v=6"></script>
+    <script src="js/scrambler.js?v=7"></script>
     <script src="js/recog.js?v=4"></script>
-  <script src="js/app.js?v=9"></script>
-    <script src="js/scrambler-ui.js?v=17"></script>
+  <script src="js/app.js?v=10"></script>
+    <script src="js/scrambler-ui.js?v=18"></script>
     <script>
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js');

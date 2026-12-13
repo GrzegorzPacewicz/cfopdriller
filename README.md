@@ -21,7 +21,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L, OLL, PLL) na Rubika 3x3 — z 
 - Wybór przypadków: tryby (Słabe, Utrzymanie, Nowe), kategorie, grupy z arkusza, ręczny wybór
 - Statystyki per zestaw: ao5, ao12, najlepszy, kategorie, trendy, ostatnie 7 dni
 - Edycja algów w aplikacji z kontrolą, czy alg rozwiązuje pokazany przypadek
-- CLL 2x2: zestaw 42 przypadków (arkusz `cll`), obrazki 2x2 z kolorami boków, trening, nauka i scrambler CLL
+- CLL (2x2): zestaw 42 przypadków (arkusz `cll`), obrazki 2x2 z kolorami boków; Podgląd do nauki z etapami (Nowy / Uczę się / Opanowany), trening na czas w scramblerze (talia, częściej wolne przypadki, powtórki pomyłek), statystyki przypadków z ułożeń w scramblerze
 - Rozpoznawanie: obrazek → wybór grupy i przypadku na czas, dla każdego zestawu
 - Scrambler: tryb Cross (pełny scramble; stop po krzyżu, +1 parze, XCrossie albo całym F2L; wybór długości optymalnego krzyża/XCrossa; optymalne rozwiązanie przed albo po ułożeniu) i tryb F2L (ułożony krzyż / 2 sloty / 1 slot; min2phase), poprzedni/następny scramble, obrazek kostki po scramblu na żądanie, timer, inspekcja, kary +2/DNF, sesje, statystyki
 - Działa offline (PWA)
@@ -60,6 +60,13 @@ Solver scrambli: [min2phase.js](https://github.com/cs0x7f/min2phase.js) © Chen 
 Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
 
 ## Changelog
+
+### v3.8 (2026-12-13)
+- CLL: bez treningu na czas i Nauki w drillerze — ćwiczy się w scramblerze; nowy ekran Podgląd (setup, obrazek, alg, alternatywy, uwagi od razu; ‹ ›, przesunięcie palcem, ✎)
+- CLL: etapy nauki Nowy / Uczę się / Opanowany (Podgląd, wybór na ekranie CLL, źródła w scramblerze); bez Trudne/Łatwe
+- CLL: statystyki przypadków z ułożeń w scramblerze (wszystkie sesje; ułożenia, w bieżącej sesji, ao5, najlepszy, % pomyłek, kategorie; ⬆ gotowy do „Opanowany”), lista ułożeń w oknie przypadku
+- Scrambler CLL: losowanie z talii (każdy przypadek raz w rundzie, talia per sesja); wolne przypadki wg odchylenia standardowego (0,5σ ×2, 1σ ×3, 1,5σ ×4), niestabilne +1; pomyłka wraca po 2–3 ułożeniach, +2 kopie w talii, znika z listy po 5 poprawnych z rzędu; bez źródła „Z drillera”
+- Nazwa „CLL” zamiast „CLL 2x2”
 
 ### v3.7 (2026-12-12)
 - Scrambler: prostszy ekran — bez przycisku OK (ponowne dotknięcie +2/DNF cofa karę), bez „stop po całej kostce”, w CLL bez linii z algiem po ułożeniu (przypadek na liście i po dotknięciu wiersza), lista CLL: #, czas, przypadek
