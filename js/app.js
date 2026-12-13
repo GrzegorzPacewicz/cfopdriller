@@ -655,7 +655,7 @@ function showPreview(newSetup = true) {
     const c = preview.cases[preview.index];
     $('preview-progress').textContent = `${preview.index + 1} / ${preview.cases.length}`;
     if (newSetup) $('preview-setup').textContent = caseSetup(c);   // CLL: przy każdym pokazaniu inny setup
-    $('preview-case').innerHTML = caseSVG(c, 0, 200);
+    $('preview-case').innerHTML = caseSVG(c, 0, 160);
     $('preview-name').innerHTML = `${c.group ? `<span>${escapeHtml(c.group)} ·</span> ` : ''}${escapeHtml(c.name)}`;
     $('preview-alg').textContent = c.alg;
     $('preview-alts').innerHTML = (c.alts || []).map(a => `<div>${escapeHtml(a)}</div>`).join('');

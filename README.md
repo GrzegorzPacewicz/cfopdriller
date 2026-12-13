@@ -61,6 +61,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v3.9 (2026-12-13)
+- CLL Podgląd: mieści się na ekranie telefonu (mniejszy obrazek i czcionki, przyciski nie chowają się pod paskiem systemu)
+
 ### v3.8 (2026-12-13)
 - CLL: bez treningu na czas i Nauki w drillerze — ćwiczy się w scramblerze; nowy ekran Podgląd (setup, obrazek, alg, alternatywy, uwagi od razu; ‹ ›, przesunięcie palcem, ✎)
 - CLL: etapy nauki Nowy / Uczę się / Opanowany (Podgląd, wybór na ekranie CLL, źródła w scramblerze); bez Trudne/Łatwe

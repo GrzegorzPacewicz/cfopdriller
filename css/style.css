@@ -2786,3 +2786,15 @@ h3 {
 #preview-screen .flashcard-top { margin-bottom: 0; }
 .cll-table td.case-thumb { padding-left: 0.15rem; padding-right: 0.1rem; }
 .cll-table .case-name { word-break: break-word; }
+/* Podgląd: mieści się na ekranie telefonu (v3.9) */
+#preview-screen.active { min-height: 0; height: 100%; overflow-y: auto; gap: 0.4rem; }
+.pv-setup { padding: 0.45rem 0.6rem; }
+.pv-setup-moves, .pv-alg, .pv-alts { font-family: ui-monospace, 'SF Mono', 'Roboto Mono', 'Droid Sans Mono', Menlo, Consolas, monospace; word-spacing: 0; }
+.pv-setup-moves { font-size: 1.1rem; }
+.pv-case svg { width: 150px; height: 150px; }
+.pv-name { font-size: 1.1rem; }
+.pv-alg { font-size: 1.3rem; }
+.pv-alts { font-size: 0.95rem; }
+.pv-bottom { gap: 0.4rem; padding-bottom: calc(1rem + var(--safe-bottom)); }
+.pv-stage button { min-height: 44px; font-size: 0.9rem; }
+.pv-nav .btn { margin-top: 0; min-height: 48px; padding: 0.6rem 0.5rem; font-size: 1rem; }
