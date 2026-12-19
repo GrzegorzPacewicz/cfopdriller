@@ -66,6 +66,7 @@ function initHistoryNavigation() {
     history.replaceState({ screen: 'menu-screen' }, '', '');
     window.addEventListener('popstate', (e) => {
         if ($('edit-modal').classList.contains('active')) { closeEditModal(true); return; }
+        if ($('pair-modal').classList.contains('active')) { closePairModal(true); return; }
         if ($('scrambler-screen').classList.contains('active') && Scr.busy()) {
             Scr.cancel();
             history.pushState({ screen: 'scrambler-screen' }, '', '');
@@ -136,7 +137,8 @@ async function openF2L() {
             <span class="slot-count">${n}${v ? ` · ⚠ ${v}` : ''}</span></button>`;
     }).join('');
     $('slot-list').querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => openSubset(b.dataset.set)));
-    showScreen('slot-screen');
+    $('btn-pair-catalog').classList.toggle('hidden', ['f2l_FR_niestandardowe', 'f2l_FL_niestandardowe'].every(s => sets.includes(s)));
+    if (!$('slot-screen').classList.contains('active')) showScreen('slot-screen');
 }
 
 // ---------- Wybór przypadków ----------
@@ -151,6 +153,7 @@ async function openSubset(set, addToHistory = true) {
     $('subset-title').textContent = Cube.kindOf(set) === 'f2l' ? `F2L ${setLabel(set)}` : setLabel(set);
     $('auf-setting').classList.toggle('hidden', set !== 'pll' && set !== 'cll');
     // CLL: bez treningu na czas (ćwiczy się w scramblerze) — Podgląd, Rozpoznawanie, Statystyki, etapy nauki
+    $('btn-add-pair').classList.toggle('hidden', !Cube.isPairSet(set));
     const cll = set === 'cll';
     ['btn-start-game', 'btn-start-flashcard', 'game-settings'].forEach(id => $(id).classList.toggle('hidden', cll));
     ['btn-start-preview', 'btn-subset-stats', 'stage-box', 'cll-train-note'].forEach(id => $(id).classList.toggle('hidden', !cll));
@@ -713,6 +716,104 @@ function initPreviewHandlers() {
     });
 }
 
+// ---------- Niestandardowe F2L: katalog i własne przypadki z setupu ----------
+let pairDraft = null;
+
+async function loadCatalogClick() {
+    const btn = $('btn-pair-catalog');
+    btn.disabled = true;
+    $('pair-catalog-status').textContent = 'Wczytuję katalog…';
+    try {
+        const r = await loadPairCatalog();
+        $('pair-catalog-status').textContent = `Dodano ${r.count} przypadków${r.warnings.length ? ` (uwagi: ${r.warnings.length})` : ''}.`;
+        await refreshMenu();
+        await openF2L();
+    } catch (e) {
+        $('pair-catalog-status').textContent = `Błąd: ${e.message}`;
+    }
+    btn.disabled = false;
+}
+
+function openPairModal() {
+    pairDraft = null;
+    $('pair-setup').value = '';
+    $('pair-name').value = '';
+    $('pair-result').classList.add('hidden');
+    $('pair-warning').classList.add('hidden');
+    $('pair-save').disabled = true;
+    $('pair-modal').classList.add('active');
+    history.pushState({ screen: history.state?.screen, modal: 'pair' }, '', '');
+    setTimeout(() => $('pair-setup').focus(), 50);
+}
+
+function closePairModal(fromHistory = false) {
+    $('pair-modal').classList.remove('active');
+    pairDraft = null;
+    if (!fromHistory) { closingModal = true; history.back(); }
+}
+
+function pairWarn(msg) {
+    $('pair-warning').textContent = msg;
+    $('pair-warning').classList.toggle('hidden', !msg);
+}
+
+function calcPair() {
+    const setup = $('pair-setup').value.replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
+    pairWarn('');
+    $('pair-save').disabled = true;
+    $('pair-result').classList.add('hidden');
+    if (!setup) { pairWarn('Wpisz setup.'); return; }
+    const slot = Cube.slotOfSet(currentSet);
+    let st;
+    try { st = PairSolver.fromAlg(setup); } catch (e) { pairWarn(e.message); return; }
+    $('pair-calc').disabled = true;
+    $('pair-calc').textContent = 'Liczę…';
+    setTimeout(() => {
+        try {
+            const r = PairSolver.solveAll(st, slot);
+            if (!r.opt) throw new Error('nie znaleziono rozwiązania');
+            if (PairSolver.len(r.opt) === 0) throw new Error(`para ${slot} jest już ułożona po tym setupie`);
+            const main = r.eo || r.opt;
+            const alts = [...new Set([r.opt, r.ru].filter(a => a && a !== main))];
+            const L = PairSolver.len;
+            pairDraft = { setup, alg: main, alts, notes: `Optymalne: ${L(r.opt)} · bez psucia EO: ${r.eo ? L(r.eo) : '—'} · RU: ${r.ru ? L(r.ru) : '—'}` };
+            $('pair-image').innerHTML = Cube.caseSVG(main, currentSet, 0, 140);
+            const row = (label, a) => `<div class="pair-sol"><span>${label}</span><code>${a ? `${escapeHtml(a)} <small>(${L(a)})</small>` : '—'}</code></div>`;
+            $('pair-sols').innerHTML = row('Optymalne', r.opt) + row('Bez psucia EO', r.eo) + row('Tylko RU', r.ru) +
+                `<div class="text-muted pair-main">Główny alg: ${r.eo ? 'bez psucia EO' : 'optymalny'}</div>`;
+            const n = setCases.filter(c => c.group === 'Własne').length + 1;
+            if (!$('pair-name').value) $('pair-name').value = `Własny ${n}`;
+            $('pair-result').classList.remove('hidden');
+            $('pair-save').disabled = false;
+        } catch (e) {
+            pairWarn(`Nie udało się policzyć: ${e.message}. Setup psuje za dużo (np. krzyż) — spróbuj prostszego.`);
+        }
+        $('pair-calc').disabled = false;
+        $('pair-calc').textContent = 'Policz rozwiązania';
+    }, 30);
+}
+
+async function savePair() {
+    if (!pairDraft) return;
+    const name = $('pair-name').value.replace(/\s+/g, ' ').trim();
+    if (!name) { pairWarn('Podaj nazwę.'); return; }
+    if (setCases.some(c => c.name === name)) { pairWarn('Przypadek o tej nazwie już jest.'); return; }
+    const { record, warnings } = buildCase(currentSet, { name, group: 'Własne', ...pairDraft }, setCases.length);
+    if (!record) { pairWarn(warnings.join(' ')); return; }
+    await putCase({ ...record, importName: name });
+    closePairModal();
+    await openSubset(currentSet, false);
+}
+
+function initPairHandlers() {
+    $('btn-pair-catalog').addEventListener('click', loadCatalogClick);
+    $('btn-add-pair').addEventListener('click', openPairModal);
+    $('pair-calc').addEventListener('click', calcPair);
+    $('pair-save').addEventListener('click', savePair);
+    $('pair-cancel').addEventListener('click', () => closePairModal());
+    $('pair-setup').addEventListener('input', () => { $('pair-save').disabled = true; });
+}
+
 // ---------- Edycja ----------
 let editCase = null;
 
@@ -777,7 +878,8 @@ async function saveEdit(force = false) {
         changes.edited = true;
         if (editCase.verify && $('edit-modal-verify').checked === editCase.verify) changes.verify = false;
     }
-    if (!Cube.solves(state, alg, kind)) {
+    const slot = kind === 'f2l' ? Cube.slotOfSet(editCase.set) : undefined;
+    if (!Cube.solves(state, alg, kind, slot)) {
         if (!force) {
             warn('Ten alg nie rozwiązuje pokazanego przypadku. „Zapisz mimo to” zmieni obrazek na przypadek z nowego alga.');
             $('edit-modal-force').classList.remove('hidden');
@@ -787,7 +889,7 @@ async function saveEdit(force = false) {
         changes.setup = '';
         state = Cube.caseState(alg);
     }
-    const badAlt = alts.find(a => !Cube.solves(state, a, kind));
+    const badAlt = alts.find(a => !Cube.solves(state, a, kind, slot));
     if (badAlt && !force) {
         warn(`Alternatywa „${badAlt}” nie rozwiązuje tego przypadku.`);
         $('edit-modal-force').classList.remove('hidden');
@@ -1052,6 +1154,7 @@ async function init() {
     initResultsHandlers();
     initFlashcardHandlers();
     initPreviewHandlers();
+    initPairHandlers();
     Recog.init();
     initEditModal();
     initStatsHandlers();

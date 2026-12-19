@@ -1,7 +1,7 @@
 // Import z Excela: arkusze pll, oll, cll, f2l_FR, f2l_FL, f2l_BR, f2l_BL oraz rozszerzenia f2l_FR_xxx
 // Kolumny (wg nagłówka): nazwa | grupa | alg | alt1 | alt2 | ... | setup | uwagi
 
-const SET_RE = /^(pll|oll|cll|f2l_(FR|FL|BR|BL))(_[\w-]+)?$/i;
+const SET_RE = /^(pll|oll|cll|f2l_(FR|FL|BR|BL))(_[\w\u00C0-\u017F-]+)?$/i;
 const MIRROR_SET = { f2l_FR: 'f2l_BL', f2l_FL: 'f2l_BR' };
 
 function normalizeSetName(sheetName) {
@@ -69,8 +69,12 @@ function buildCase(set, row, order) {
     } catch (e) {
         return { record: null, warnings: [`${setLabel(set)} ${row.name}: ${e.message} — pominięty`] };
     }
-    if (kind === 'f2l') {
-        const slot = Cube.slotOfSet(set);
+    const slot = kind === 'f2l' ? Cube.slotOfSet(set) : undefined;
+    if (kind === 'f2l' && Cube.isPairSet(set)) {
+        if (!Cube.solves(state, row.alg, kind, slot) || !Cube.disturbedSlots(state).includes(slot)) {
+            warnings.push(`${setLabel(set)} ${row.name}: alg nie wstawia pary ${slot}`);
+        }
+    } else if (kind === 'f2l') {
         const slots = Cube.disturbedSlots(state);
         if (slots.length !== 1 || slots[0] !== slot) {
             warnings.push(`${setLabel(set)} ${row.name}: alg rozwiązuje ${slots.join('+') || 'nic'}, a nie ${slot}`);
@@ -79,7 +83,7 @@ function buildCase(set, row, order) {
     const alts = [];
     for (const a of row.alts) {
         try {
-            if (Cube.solves(state, a, kind)) alts.push(a);
+            if (Cube.solves(state, a, kind, slot)) alts.push(a);
             else warnings.push(`${setLabel(set)} ${row.name}: alternatywa "${a}" rozwiązuje inny przypadek`);
         } catch (e) {
             warnings.push(`${setLabel(set)} ${row.name}: alternatywa "${a}" — ${e.message}`);
@@ -88,7 +92,7 @@ function buildCase(set, row, order) {
     let setup = row.setup;
     if (setup) {
         try {
-            if (!Cube.solves(Cube.setupState(setup), row.alg, kind)) {
+            if (!Cube.solves(Cube.setupState(setup), row.alg, kind, slot)) {
                 warnings.push(`${setLabel(set)} ${row.name}: setup nie pasuje — użyto odwrotności alga`);
                 setup = '';
             }
@@ -275,4 +279,25 @@ async function exportToExcel() {
     const d = new Date();
     const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     XLSX.writeFile(wb, `cfopdriller_${stamp}.xlsx`);
+}
+
+
+// Katalog niestandardowych przypadków F2L (data/f2l-niestandardowe.json, policzony solverem par)
+async function loadPairCatalog() {
+    const res = await fetch('data/f2l-niestandardowe.json');
+    if (!res.ok) throw new Error('nie udało się pobrać katalogu');
+    const data = await res.json();
+    const existing = await getAllCases();
+    const out = [], warnings = [];
+    for (const [set, rows] of Object.entries(data)) {
+        const own = existing.filter(c => c.set === set && c.group === 'Własne');
+        rows.forEach((row, i) => {
+            const { record, warnings: w } = buildCase(set, row, i);
+            warnings.push(...w);
+            if (record) out.push({ ...record, importName: record.name });
+        });
+        own.forEach((c, j) => out.push({ ...c, order: rows.length + j }));
+    }
+    await saveImportedCases(out);
+    return { count: out.length, warnings };
 }

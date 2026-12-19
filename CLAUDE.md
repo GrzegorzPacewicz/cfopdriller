@@ -18,6 +18,8 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - `js/game.js` — sesja treningowa (Game)
 - `js/app.js` — UI, nawigacja (history/Android back), nauka, edycja
 - `js/lib/min2phase.js` — solver (cs0x7f, MIT), używany przez scrambler
+- `js/pairsolver.js` — solver pary F2L (moduł `PairSolver`): model elementów jak w scrambler.js, IDA* z tablicą krzyża (24^4) i par (576 na slot); zachowuje krzyż i sloty ułożone przed algiem; zestawy ruchów `all` / `eo` (bez ćwierćobrotów F/B; krawędzie śledzone muszą mieć dobre EO) / `ru`; `fromAlg(setup)` (tylko U R F D L B), `solveAll(st, slot)` → {opt, eo, ru, closed}
+- `data/f2l-niestandardowe.json` — katalog niestandardowych F2L (zestawy `f2l_FR_niestandardowe`, `f2l_FL_niestandardowe`, po 126 przypadków; generator w /home/claude/pairsolve, poza repo), wczytywany przyciskiem na ekranie slotów (`loadPairCatalog` w import.js)
 - `js/cube2.js` — 2x2 (moduł `Cube2`): narożniki w konwencji Kociemby, ruchy R/U/F (DBL stały), optymalny solver IDA* (heurystyki: permutacja 5040, orientacja 729), losowy stan, pierwsza warstwa (BFS po DFR/DLF/DRB), `fromStickers` (z modelu Cube)
 - `js/recog.js` — tryb Rozpoznawanie (moduł `Recog`): obrazek → grupa → przypadek na czas; wyniki w polu przypadku `recog` [{t, ok, d}] (max 50); tryb `localStorage recogMode` (round/cont; ciągły: `pickNext`, pomyłki w `run.retry` wracają po 3–5 przypadkach); color neutral: `localStorage recogCN`, `Cube.randomColorMap()` (jeden z 24 obrotów) + `Cube.recolor(svg, map)`
 - `js/scrambler.js` — losowy stan (krzyż/sloty ułożone, reszta losowa z zachowaniem parzystości i orientacji), facelety Kociemby, scramble = odwrotność rozwiązania min2phase, siatka SVG (`netSVG`, pokazywana po kliknięciu „Scramble”, `localStorage scrNet`)
@@ -60,6 +62,11 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 - Etap nauki: pole przypadku `stage` = new | learning | mastered (brak = new), zachowywane przy imporcie; chipsy etapu na ekranie wyboru, kropki w ręcznym wyborze
 - `renameCase` dla CLL przepisuje `cll.id/name` w ułożeniach scramblera
 - Nazwa zestawu: „CLL”
+
+## Niestandardowe F2L
+- `Cube.isPairSet(set)` — zestawy `f2l_XX_niestandardowe`; `Cube.solves(state, alg, 'f2l', slot)` — wymagane: krzyż, slot docelowy i sloty ułożone w stanie (otwarte mogą się zmienić); import i edycja przekazują slot dla wszystkich F2L (dla zwykłych przypadków bez zmian)
+- Obrazek (`isoSVG`): elementy otwartych slotów szare; `slotMap` — mapa slotów (R = narożnik, K = krawędź pary), gdy któryś jest w innym slocie niż docelowy (kostka wtedy mniejsza)
+- Główny alg: najkrótszy bez psucia EO, inaczej optymalny; alternatywy: optymalny, RU; uwagi z długościami. Własne przypadki: grupa „Własne”, setup użytkownika (`#pair-modal`, `calcPair`/`savePair` w app.js); katalog przy ponownym wczytaniu zachowuje „Własne”
 
 ## Zestawy
 `cll` (2x2: `Cube.kindOf` = 'cll', `caseState2` — normalizacja po warstwie D z narożników, `cornersSolved` — tylko narożniki, dowolny obrót; obrazek `top2SVG`; setup = losowo jedno z `Cube2.solveVaried` (optymalne i o 1–2 ruchy dłuższe, odwrócone) — inny przy każdym pokazaniu; trening: setup domyślnie wł., obrazek ukryty do zatrzymania (`localStorage hideImage:cll`, `hideImage()` w app.js)), `pll`, `oll`, `f2l_FR`, `f2l_FL`, `f2l_BR`, `f2l_BL`, rozszerzenia `f2l_XX_nazwa`

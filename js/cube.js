@@ -146,7 +146,20 @@ const Cube = (() => {
     const AUFS = ['', 'U', 'U2', "U'"];
 
     // Czy alg rozwiązuje dany stan (z tolerancją AUF przed i — dla PLL — po)
-    function solves(state, alg, kind) {
+    // F2L z podanym slotem: po algu muszą być ułożone krzyż, ten slot i sloty ułożone przed algiem
+    // (pozostałe — „otwarte”, z elementami tej pary — mogą się zmienić). Dla zwykłych przypadków to to samo co cały F2L.
+    const SLOT_XZ = { FR: [1, 1], FL: [-1, 1], BL: [-1, -1], BR: [1, -1] };
+    const slotOfPiece = s => { if (s.hp[1] === 1 || s.hp[0] === 0 || s.hp[2] === 0) return null; return Object.keys(SLOT_XZ).find(k => SLOT_XZ[k][0] === s.hp[0] && SLOT_XZ[k][1] === s.hp[2]); };
+    function requiredF2L(state, slot) {
+        const solvedBefore = new Set(Object.keys(SLOT_XZ).filter(k => k !== slot &&
+            state.filter(s => slotOfPiece(s) === k).every(atHome)));
+        return s => {
+            if (isLL(s)) return false;
+            const k = slotOfPiece(s);
+            return k === null || k === slot || solvedBefore.has(k);
+        };
+    }
+    function solves(state, alg, kind, slot) {
         if (kind === 'cll') {
             for (const pre of AUFS) for (const post of AUFS) {
                 const s = clone(state);
@@ -168,6 +181,9 @@ const Cube = (() => {
                 }
             } else if (kind === 'oll') {
                 if (f2lSolved(s) && llOriented(s)) return true;
+            } else if (slot) {
+                const need = requiredF2L(state, slot);
+                if (s.every(x => !need(x) || atHome(x))) return true;
             } else if (f2lSolved(s)) {
                 return true;
             }
@@ -337,11 +353,14 @@ const Cube = (() => {
 
     // Widok 3D F2L: kostka trzymana normalnie (góra, przód i bok); prawe sloty z prawej, lewe z lewej
     function isoSVG(state, slot = 'FR', size = 200) {
+        // elementy slotów otwartych (innych niż docelowy, nieułożonych) — szare, jak ostatnia warstwa
+        const open = new Set(Object.keys(SLOT_XZ).filter(k => k !== slot && state.some(s => slotOfPiece(s) === k && !atHome(s))));
         const sideName = SLOT_VIEW[slot] || 'R';
         const sx = sideName === 'R' ? 1 : -1;
         const a = Math.SQRT1_2, ce = Math.cos(ELEVATION), se = Math.sin(ELEVATION);
         const height = 3 * ce + 3 * 2 * a * se;
-        const sc = (size * 0.9) / Math.max(height, 6 * a);
+        const map = slotMap(state, slot, size);   // przy mapie slotów kostka mniejsza i przesunięta w prawo/dół
+        const sc = (size * (map ? 0.76 : 0.9)) / Math.max(height, 6 * a);
         const pr = ([X, Y, Z]) => sx === 1
             ? [(X - Z) * a * sc, (-Y * ce + (X + Z) * a * se) * sc]
             : [(X + Z) * a * sc, (-Y * ce + (-X + Z) * a * se) * sc];
@@ -360,13 +379,41 @@ const Cube = (() => {
             const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sa, sb]) =>
                 pr(ctr.map((v, i) => v + hh * (sa * f.a[i] + sb * f.b[i]))));
             pts.forEach(([, y]) => { minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
-            polys.push({ pts, fill: isLL(s) ? GREY : colorOf(s) });
+            polys.push({ pts, fill: isLL(s) || open.has(slotOfPiece(s)) ? GREY : colorOf(s) });
         }
-        const dx = size / 2, dy = (size - (maxY - minY)) / 2 - minY;
+        const dx = size / 2 + (map ? size * 0.09 : 0), dy = (size - (maxY - minY)) / 2 - minY + (map ? size * 0.07 : 0);
         const sw = (size * 0.012).toFixed(2);
         const parts = polys.map(({ pts, fill }) =>
             `<polygon points="${pts.map(([x, y]) => `${(x + dx).toFixed(1)},${(y + dy).toFixed(1)}`).join(' ')}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"/>`);
-        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${parts.join('')}</svg>`;
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${parts.join('')}${map}</svg>`;
+    }
+
+    // Zestaw niestandardowych przypadków F2L (para w dowolnym slocie / na górze)
+    const isPairSet = set => /^f2l_(FR|FL|BR|BL)_niestandardowe$/.test(set || '');
+
+    // Mini mapa slotów (widok z góry, przód na dole): gdzie są narożnik (R) i krawędź (K) pary,
+    // rysowana, gdy któryś z nich siedzi w innym slocie niż docelowy
+    function slotMap(state, slot, size) {
+        const [tx, tz] = SLOT_XZ[slot];
+        const pair = state.filter(s => s.hp[0] === tx && s.hp[2] === tz && s.hp[1] !== 1);
+        const where = {};
+        for (const s of pair) {
+            if (s.p[1] === 1) continue;
+            const k = Object.keys(SLOT_XZ).find(q => SLOT_XZ[q][0] === s.p[0] && SLOT_XZ[q][1] === s.p[2]);
+            if (!k) continue;
+            const isCornerPiece = s.hp[1] === -1;
+            (where[k] = where[k] || new Set()).add(isCornerPiece ? 'R' : 'K');
+        }
+        if (!Object.keys(where).some(k => k !== slot)) return '';
+        const c = size * 0.14, x0 = size * 0.01, y0 = size * 0.01, fs = (c * 0.55).toFixed(1);
+        const cell = { BL: [0, 0], BR: [1, 0], FL: [0, 1], FR: [1, 1] };
+        let out = `<g font-family="Arial,sans-serif" font-weight="700" font-size="${fs}" text-anchor="middle">`;
+        for (const [k, [i, j]] of Object.entries(cell)) {
+            const x = x0 + i * c, y = y0 + j * c, w = where[k] ? [...where[k]].sort().reverse().join('') : '';
+            out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(c - 2).toFixed(1)}" height="${(c - 2).toFixed(1)}" rx="2" fill="${w ? '#F59E0B' : '#E5E7EB'}" stroke="${k === slot ? '#111' : 'none'}" stroke-width="${k === slot ? 1.5 : 0}"/>`;
+            if (w) out += `<text x="${(x + (c - 2) / 2).toFixed(1)}" y="${(y + (c - 2) / 2 + c * 0.22).toFixed(1)}" fill="#111">${w}</text>`;
+        }
+        return out + '</g>';
     }
 
     function slotOfSet(set) {
@@ -393,7 +440,7 @@ const Cube = (() => {
         parse, movesToString, invertMoves, apply, solved, clone, normalize,
         caseState, setupFromAlg, setupState, solves, isValidAlg, disturbedSlots,
         mirrorY2, mirrorLR, caseSVG, topSVG, isoSVG, kindOf, slotOfSet, setupWithAuf, AUFS,
-        caseState2, cornersSolved, normalizeD, top2SVG, randomColorMap, recolor,
+        caseState2, cornersSolved, normalizeD, top2SVG, randomColorMap, recolor, isPairSet,
     };
 })();
 

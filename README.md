@@ -11,6 +11,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L, OLL, PLL) na Rubika 3x3 — z 
   - PLL: widok z góry z bokami, opcjonalnie losowy AUF
   - OLL: widok z góry, na bokach tylko żółte naklejki
   - F2L: widok 3D, ostatnia warstwa wyszarzona; kostka trzymana normalnie (prawe sloty z prawej, lewe z lewej)
+  - Niestandardowe F2L: katalog 126 przypadków na slot (FR, FL) z elementami pary w innych slotach; rozwiązania optymalne / bez psucia EO / tylko RU liczone solverem; własne przypadki z setupu
 - Schemat kolorów: żółty na górze, pomarańczowy z przodu
 - Walidacja przy imporcie i edycji: czy alternatywy i setup pasują do przypadku, czy alg F2L trafia w swój slot
 - Brakujące przypadki FL generowane jako odbicia lustrzane FR
@@ -60,6 +61,11 @@ Solver scrambli: [min2phase.js](https://github.com/cs0x7f/min2phase.js) © Chen 
 Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `2'`; nawiasy są ignorowane.
 
 ## Changelog
+
+### v3.11 (2026-12-19)
+- Niestandardowe F2L: katalog FR i FL (po 126 przypadków: narożnik lub krawędź pary w innym slocie), grupy wg położenia, rozwiązania optymalne / bez psucia EO / tylko RU (solver par w aplikacji, `js/pairsolver.js`)
+- Własne przypadki z setupu (＋ Dodaj przypadek) — rozwiązania liczone na telefonie
+- Obrazek F2L: elementy otwartych slotów szare, mapa slotów z położeniem narożnika (R) i krawędzi (K)
 
 ### v3.10 (2026-12-13)
 - Wybór przypadków: przyciski Start / Nauka / Podgląd / Rozpoznawanie / Statystyki przypięte na dole ekranu — widoczne bez przewijania
