@@ -352,15 +352,9 @@ const Cube = (() => {
     const ELEVATION = 22 * Math.PI / 180;   // kąt patrzenia z góry (izometria to ~35°)
 
     // Widok 3D F2L: kostka trzymana normalnie (góra, przód i bok); prawe sloty z prawej, lewe z lewej
-    function isoSVG(state, slot = 'FR', size = 200) {
-        // elementy slotów otwartych (innych niż docelowy, nieułożonych) — szare, jak ostatnia warstwa
-        const open = new Set(Object.keys(SLOT_XZ).filter(k => k !== slot && state.some(s => slotOfPiece(s) === k && !atHome(s))));
-        const sideName = SLOT_VIEW[slot] || 'R';
-        const sx = sideName === 'R' ? 1 : -1;
+    // Wielokąty naklejek w rzucie izometrycznym (sx = 1: widok z prawej, -1: z lewej)
+    function isoPolys(state, sx, sc, fillOf) {
         const a = Math.SQRT1_2, ce = Math.cos(ELEVATION), se = Math.sin(ELEVATION);
-        const height = 3 * ce + 3 * 2 * a * se;
-        const map = slotMap(state, slot, size);   // przy mapie slotów kostka mniejsza i przesunięta w prawo/dół
-        const sc = (size * (map ? 0.76 : 0.9)) / Math.max(height, 6 * a);
         const pr = ([X, Y, Z]) => sx === 1
             ? [(X - Z) * a * sc, (-Y * ce + (X + Z) * a * se) * sc]
             : [(X + Z) * a * sc, (-Y * ce + (-X + Z) * a * se) * sc];
@@ -379,42 +373,49 @@ const Cube = (() => {
             const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sa, sb]) =>
                 pr(ctr.map((v, i) => v + hh * (sa * f.a[i] + sb * f.b[i]))));
             pts.forEach(([, y]) => { minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
-            polys.push({ pts, fill: isLL(s) || open.has(slotOfPiece(s)) ? GREY : colorOf(s) });
+            polys.push({ pts, fill: fillOf(s) });
         }
-        const dx = size / 2 + (map ? size * 0.09 : 0), dy = (size - (maxY - minY)) / 2 - minY + (map ? size * 0.07 : 0);
+        return { polys, minY, maxY };
+    }
+    const polyStr = (polys, dx, dy, sw) => polys.map(({ pts, fill }) =>
+        `<polygon points="${pts.map(([x, y]) => `${(x + dx).toFixed(1)},${(y + dy).toFixed(1)}`).join(' ')}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"/>`).join('');
+
+    // pair: niestandardowe F2L — kolorowe tylko krzyż, środki i elementy pary slotu docelowego,
+    // a przy większym obrazku obok mały widok od tyłu (elementy pary mogą być w tylnych slotach)
+    function isoSVG(state, slot = 'FR', size = 200, pair = false) {
+        const sx = (SLOT_VIEW[slot] || 'R') === 'R' ? 1 : -1;
+        const a = Math.SQRT1_2, ce = Math.cos(ELEVATION), se = Math.sin(ELEVATION);
+        const unit = Math.max(3 * ce + 3 * 2 * a * se, 6 * a);
+        let fillOf = s => (isLL(s) ? GREY : colorOf(s));
+        if (pair) {
+            const [tx, tz] = SLOT_XZ[slot];
+            const keep = s => {
+                const n = Math.abs(s.hp[0]) + Math.abs(s.hp[1]) + Math.abs(s.hp[2]);
+                if (n === 1) return s.hp[1] !== 1;                                  // środki (bez górnego)
+                if (s.hp[1] === -1 && n === 2) return true;                          // krzyż
+                return s.hp[0] === tx && s.hp[2] === tz && s.hp[1] !== 1;            // para
+            };
+            fillOf = s => (keep(s) ? colorOf(s) : GREY);
+        }
+        const withBack = pair && size >= 100;
         const sw = (size * 0.012).toFixed(2);
-        const parts = polys.map(({ pts, fill }) =>
-            `<polygon points="${pts.map(([x, y]) => `${(x + dx).toFixed(1)},${(y + dy).toFixed(1)}`).join(' ')}" fill="${fill}" stroke="${fill}" stroke-width="${sw}" stroke-linejoin="round"/>`);
-        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${parts.join('')}${map}</svg>`;
+        if (!withBack) {
+            const sc = (size * 0.9) / unit;
+            const { polys, minY, maxY } = isoPolys(state, sx, sc, fillOf);
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${polyStr(polys, size / 2, (size - (maxY - minY)) / 2 - minY, sw)}</svg>`;
+        }
+        // przód: duży, u góry z lewej (dla widoku z lewej — z prawej); tył: mały, na dole po przeciwnej stronie
+        const f = isoPolys(state, sx, (size * 0.7) / unit, fillOf);
+        const backState = apply(clone(state), 'y2');
+        const bk = isoPolys(backState, sx, (size * 0.36) / unit, fillOf);
+        const fx = sx === 1 ? size * 0.37 : size * 0.63, bx = sx === 1 ? size * 0.8 : size * 0.2;
+        const fdy = size * 0.04 - f.minY, bdy = size * 0.9 - bk.maxY;
+        const label = `<text x="${bx.toFixed(1)}" y="${(size * 0.985).toFixed(1)}" font-family="Arial,sans-serif" font-size="${(size * 0.06).toFixed(1)}" text-anchor="middle" fill="#8B90A0">od tyłu</text>`;
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" class="cube-svg">${polyStr(f.polys, fx, fdy, sw)}${polyStr(bk.polys, bx, bdy, (size * 0.007).toFixed(2))}${label}</svg>`;
     }
 
     // Zestaw niestandardowych przypadków F2L (para w dowolnym slocie / na górze)
     const isPairSet = set => /^f2l_(FR|FL|BR|BL)_niestandardowe$/.test(set || '');
-
-    // Mini mapa slotów (widok z góry, przód na dole): gdzie są narożnik (R) i krawędź (K) pary,
-    // rysowana, gdy któryś z nich siedzi w innym slocie niż docelowy
-    function slotMap(state, slot, size) {
-        const [tx, tz] = SLOT_XZ[slot];
-        const pair = state.filter(s => s.hp[0] === tx && s.hp[2] === tz && s.hp[1] !== 1);
-        const where = {};
-        for (const s of pair) {
-            if (s.p[1] === 1) continue;
-            const k = Object.keys(SLOT_XZ).find(q => SLOT_XZ[q][0] === s.p[0] && SLOT_XZ[q][1] === s.p[2]);
-            if (!k) continue;
-            const isCornerPiece = s.hp[1] === -1;
-            (where[k] = where[k] || new Set()).add(isCornerPiece ? 'R' : 'K');
-        }
-        if (!Object.keys(where).some(k => k !== slot)) return '';
-        const c = size * 0.14, x0 = size * 0.01, y0 = size * 0.01, fs = (c * 0.55).toFixed(1);
-        const cell = { BL: [0, 0], BR: [1, 0], FL: [0, 1], FR: [1, 1] };
-        let out = `<g font-family="Arial,sans-serif" font-weight="700" font-size="${fs}" text-anchor="middle">`;
-        for (const [k, [i, j]] of Object.entries(cell)) {
-            const x = x0 + i * c, y = y0 + j * c, w = where[k] ? [...where[k]].sort().reverse().join('') : '';
-            out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(c - 2).toFixed(1)}" height="${(c - 2).toFixed(1)}" rx="2" fill="${w ? '#F59E0B' : '#E5E7EB'}" stroke="${k === slot ? '#111' : 'none'}" stroke-width="${k === slot ? 1.5 : 0}"/>`;
-            if (w) out += `<text x="${(x + (c - 2) / 2).toFixed(1)}" y="${(y + (c - 2) / 2 + c * 0.22).toFixed(1)}" fill="#111">${w}</text>`;
-        }
-        return out + '</g>';
-    }
 
     function slotOfSet(set) {
         const m = /^f2l_(FR|FL|BR|BL)/.exec(set || '');
@@ -428,7 +429,7 @@ const Cube = (() => {
         try { st = kind === 'cll' ? caseState2(caseAlg) : caseState(caseAlg); } catch (e) { return `<div class="cube-error">${e.message}</div>`; }
         if (auf) apply(st, AUFS[auf]);
         if (kind === 'cll') return top2SVG(st, size);
-        if (kind === 'f2l') return isoSVG(st, slotOfSet(set), size);
+        if (kind === 'f2l') return isoSVG(st, slotOfSet(set), size, isPairSet(set));
         return topSVG(st, kind, size);
     }
 

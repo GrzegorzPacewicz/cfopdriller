@@ -62,6 +62,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v3.12 (2026-12-19)
+- Niestandardowe F2L: obrazek jak w F2L, kolorowe tylko krzyż, środki i elementy pary; obok mała kostka od tyłu (zamiast mapy slotów)
+
 ### v3.11 (2026-12-19)
 - Niestandardowe F2L: katalog FR i FL (po 126 przypadków: narożnik lub krawędź pary w innym slocie), grupy wg położenia, rozwiązania optymalne / bez psucia EO / tylko RU (solver par w aplikacji, `js/pairsolver.js`)
 - Własne przypadki z setupu (＋ Dodaj przypadek) — rozwiązania liczone na telefonie

@@ -65,7 +65,7 @@ PWA do treningu szybkości algorytmów CFOP (F2L/OLL/PLL). Siostrzany projekt BL
 
 ## Niestandardowe F2L
 - `Cube.isPairSet(set)` — zestawy `f2l_XX_niestandardowe`; `Cube.solves(state, alg, 'f2l', slot)` — wymagane: krzyż, slot docelowy i sloty ułożone w stanie (otwarte mogą się zmienić); import i edycja przekazują slot dla wszystkich F2L (dla zwykłych przypadków bez zmian)
-- Obrazek (`isoSVG`): elementy otwartych slotów szare; `slotMap` — mapa slotów (R = narożnik, K = krawędź pary), gdy któryś jest w innym slocie niż docelowy (kostka wtedy mniejsza)
+- Obrazek (`isoSVG(state, slot, size, pair)`): kolorowe tylko krzyż, środki (bez górnego) i elementy pary slotu docelowego; przy size ≥ 100 obok mała kostka od tyłu (stan po `y2`, ten sam rzut), miniatury tylko przód
 - Główny alg: najkrótszy bez psucia EO, inaczej optymalny; alternatywy: optymalny, RU; uwagi z długościami. Własne przypadki: grupa „Własne”, setup użytkownika (`#pair-modal`, `calcPair`/`savePair` w app.js); katalog przy ponownym wczytaniu zachowuje „Własne”
 
 ## Zestawy
