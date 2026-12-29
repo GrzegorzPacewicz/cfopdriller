@@ -75,7 +75,7 @@ const Scr = (() => {
             cllCopies[c.id] = n;
         }
         cllSlow.sort((x, y) => y.over - x.over);
-        Scrambler.setCllCases(list.map(c => ({ id: c.id, name: c.name, group: c.group, alg: c.caseAlg, w: cllCopies[c.id] })), pickCll);
+        Scrambler.setCllCases(list.map(c => ({ id: c.id, name: c.name, group: c.group, alg: c.alg, caseAlg: c.caseAlg, w: cllCopies[c.id] })), pickCll);
     }
 
     // Talia: każdy przypadek źródła raz (+ kopie), losowanie bez powtórzeń; nowa talia po wyczerpaniu,
@@ -93,7 +93,7 @@ const Scr = (() => {
     }
     function pickCll() {
         const byId = new Map(cllList.map(c => [c.id, c]));
-        const toCase = c => ({ id: c.id, name: c.name, group: c.group, alg: c.caseAlg });
+        const toCase = c => ({ id: c.id, name: c.name, group: c.group, alg: c.alg, caseAlg: c.caseAlg });
         const qi = missQueue.findIndex(q => q.at <= solveCount && byId.has(q.id));
         if (qi >= 0) {
             const c = byId.get(missQueue.splice(qi, 1)[0].id);
@@ -530,8 +530,10 @@ const Scr = (() => {
         rowSolveId = id;
         el('scr-row-title').textContent = fmtSolve(x) + (x.miss ? ' · pomyłka' : '');
         el('scr-row-scramble').textContent = (x.cll ? 'Scramble: ' : '') + x.scramble;
+        // aktualny alg przypadku (po edycji w drillerze), a gdy przypadku już nie ma — zapisany w ułożeniu
+        const cur = x.cll ? cllAll.find(z => (x.cll.id ? z.id === x.cll.id : z.name === x.cll.name)) : null;
         el('scr-row-case').innerHTML = x.cll
-            ? `${Cube.caseSVG(x.cll.alg, 'cll', 0, 120)}<div><div class="scr-row-cname">${escapeHtml(x.cll.name)}</div><div class="scr-row-calg">${escapeHtml(x.cll.alg)}</div></div>`
+            ? `${Cube.caseSVG(cur ? cur.caseAlg : x.cll.alg, 'cll', 0, 120)}<div><div class="scr-row-cname">${escapeHtml(cur ? cur.name : x.cll.name)}</div><div class="scr-row-calg">${escapeHtml(cur ? cur.alg : x.cll.alg)}</div></div>`
             : '';
         el('scr-row-case').classList.toggle('hidden', !x.cll);
         el('scr-row-miss').classList.toggle('hidden', !x.cll);

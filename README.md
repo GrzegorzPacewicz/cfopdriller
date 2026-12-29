@@ -62,6 +62,9 @@ Notacja: `R U F L D B`, `M E S`, `r u f l d b` (oraz `Rw`), `x y z`, `'`, `2`, `
 
 ## Changelog
 
+### v3.13 (2026-12-29)
+- Scrambler CLL: podpowiedź i okno ułożenia pokazują aktualny alg przypadku (po edycji w drillerze), a nie alg, z którego powstał obrazek
+
 ### v3.12 (2026-12-19)
 - Niestandardowe F2L: obrazek jak w F2L, kolorowe tylko krzyż, środki i elementy pary; obok mała kostka od tyłu (zamiast mapy slotów)
 

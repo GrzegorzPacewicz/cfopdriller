@@ -45,7 +45,7 @@ const Scrambler = (() => {
                 c = cllCases[cllCases.length - 1];
                 for (const x of cllCases) { r -= x.w || 1; if (r < 0) { c = x; break; } }
             }
-            X = Cube2.fromStickers(Cube.caseState2(c.alg));
+            X = Cube2.fromStickers(Cube.caseState2(c.caseAlg || c.alg));   // stan z caseAlg (obrazek), wyświetlany alg = c.alg
             const auf = rnd(4);
             if (auf) X = Cube2.apply(X, auf - 1);           // losowy AUF przed (U, U2, U')
             if (X.cp.every((v, i) => v === i) && X.co.every(v => v === 0)) X = Cube2.apply(X, 0);
